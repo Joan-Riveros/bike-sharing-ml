@@ -1,0 +1,123 @@
+{
+  "comun": {
+    "protocolo": "get_cv(gap=24)",
+    "n_filas_validacion": 7300,
+    "perdida": "MSE enmascarada sobre log1p",
+    "optimizador": "Adam",
+    "semillas": [
+      1,
+      2,
+      3
+    ],
+    "promedio_semillas": "en escala log",
+    "escalador": "ajustado con los dias de ajuste del fold (train sin el 10 % final)",
+    "early_stopping": "ultimo 10 % cronologico de los dias de train del fold; restaura el mejor estado",
+    "torch": "2.15.0+cpu",
+    "cpu": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+    "nucleos_logicos": 32,
+    "bootstrap": {
+      "replicas": 2000,
+      "semilla": 42,
+      "unidad": "dia"
+    },
+    "referencia_gru": "gru_con_yr (0.4190)"
+  },
+  "variantes": {
+    "tcn": {
+      "arquitectura": "tcn",
+      "hidden": 64,
+      "dropout_entrada": 0.1,
+      "dim_cabeza": 64,
+      "dropout_cabeza": 0.1,
+      "usar_historial": true,
+      "lr": 0.001,
+      "weight_decay": 0.0001,
+      "batch": 32,
+      "max_epocas": 200,
+      "paciencia": 15,
+      "frac_es": 0.1,
+      "hilos": 8,
+      "excluir_categoricas": [],
+      "canales": 32,
+      "kernel": 3,
+      "dilataciones": [
+        1,
+        2,
+        4,
+        8,
+        16,
+        32,
+        64
+      ],
+      "dropout_bloque": 0.1,
+      "semillas": [
+        1,
+        2,
+        3
+      ],
+      "rmsle_media": 0.4031,
+      "parametros_entrenables": 50841,
+      "rmsle_semillas_sueltas": {
+        "1": 0.4424,
+        "2": 0.4186,
+        "3": 0.3921
+      },
+      "segundos_entrenamiento_total": 1466.5,
+      "segundos_inferencia_total": 0.24,
+      "latencia_1dia_ms": {
+        "tcn_1hilos": 1.81,
+        "tcn_8hilos": 2.98,
+        "tcn_sin_yr_1hilos": 4.36,
+        "tcn_sin_yr_8hilos": 1.76
+      }
+    },
+    "tcn_sin_yr": {
+      "arquitectura": "tcn",
+      "hidden": 64,
+      "dropout_entrada": 0.1,
+      "dim_cabeza": 64,
+      "dropout_cabeza": 0.1,
+      "usar_historial": true,
+      "lr": 0.001,
+      "weight_decay": 0.0001,
+      "batch": 32,
+      "max_epocas": 200,
+      "paciencia": 15,
+      "frac_es": 0.1,
+      "hilos": 8,
+      "excluir_categoricas": [
+        "yr"
+      ],
+      "canales": 32,
+      "kernel": 3,
+      "dilataciones": [
+        1,
+        2,
+        4,
+        8,
+        16,
+        32,
+        64
+      ],
+      "dropout_bloque": 0.1,
+      "semillas": [
+        1,
+        2,
+        3
+      ],
+      "rmsle_media": 0.4068,
+      "parametros_entrenables": 50775,
+      "rmsle_semillas_sueltas": {
+        "1": 0.4379,
+        "2": 0.4199,
+        "3": 0.3952
+      },
+      "segundos_entrenamiento_total": 1172.1,
+      "segundos_inferencia_total": 0.21,
+      "latencia_1dia_ms": {
+        "tcn_sin_yr_1hilos": 4.36,
+        "tcn_sin_yr_8hilos": 1.76
+      }
+    }
+  }
+}
