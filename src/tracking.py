@@ -99,3 +99,22 @@ def registrar_ejecucion(nombre: str, experimento: str, tags: dict, params: dict,
                 joblib.dump(modelo, destino)
                 mlflow.log_artifact(str(destino))
         return run.info.run_id
+
+
+def adjuntar_artefacto(run_id: str, ruta) -> None:
+    """Adjunta un archivo a una ejecución que ya existe (p. ej. el OOF a la ejecución de referencia)."""
+    configurar_mlflow()
+    mlflow.MlflowClient().log_artifact(run_id, str(ruta))
+
+
+def buscar_ejecucion(nombre: str, experimento: str) -> str:
+    """``run_id`` de la única ejecución activa con ese nombre en el experimento; ``LookupError`` si no hay exactamente una."""
+    configurar_mlflow()
+    cliente = mlflow.MlflowClient()
+    exp = cliente.get_experiment_by_name(experimento)
+    if exp is None:
+        raise ValueError(f"Experimento desconocido: {experimento!r}")
+    runs = cliente.search_runs([exp.experiment_id], filter_string=f"attributes.run_name = '{nombre}'")
+    if len(runs) != 1:
+        raise LookupError(f"Se esperaba 1 ejecución {nombre!r} en {experimento!r} y hay {len(runs)}")
+    return runs[0].info.run_id

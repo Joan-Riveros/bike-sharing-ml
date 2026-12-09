@@ -28,13 +28,17 @@ GAP = CONFIG["lgbm"]["gap_con_lags"]
 P_FINAL = {**CONFIG["lgbm"]["params_base"], **CONFIG["lgbm"]["params_tuneados"]}
 
 
-def main() -> str:
+def preparar_referencia():
+    """Devuelve ``(pipe, X_tr, y_tr)``: pipeline del modelo final (como el notebook 07) y el train con target."""
     df_l = agregar_lags(load_data(), horas=MF["horas_lags"])
     train_l, _ = temporal_split(df_l)
     X_tr, y_tr = separar_xy(train_l)
-    y_tr = np.asarray(y_tr, float)
-
     pipe = Pipeline([("prep", build_preprocessor(lags=LAGS)), ("modelo", LGBMRegressor(**P_FINAL))])
+    return pipe, X_tr, np.asarray(y_tr, float)
+
+
+def main() -> str:
+    pipe, X_tr, y_tr = preparar_referencia()
     por_fold, resumen = validar_temporal(pipe, X_tr, y_tr, "lgbm_final_parte1", cv=get_cv(gap=GAP))
     assert abs(resumen["rmsle_media"] - 0.3732) < 6e-4 and abs(resumen["rmsle_std"] - 0.0566) < 6e-4, \
         f"la validación no coincide con la ficha 21: {resumen['rmsle_media']:.4f} ± {resumen['rmsle_std']:.4f}"
