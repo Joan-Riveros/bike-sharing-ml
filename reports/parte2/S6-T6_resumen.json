@@ -1,0 +1,159 @@
+{
+ "representacion_elegida": "calendario",
+ "representacion_aprendida_extra": "autoencoder",
+ "dim_elegida": 22,
+ "dias_proxy": "2012-05-02 a 2012-06-30 (60 dias), k=7, modelos ajustados hasta 2012-04-30",
+ "silueta_parte1": 0.18,
+ "silueta_mejor_k": {
+  "gru_h": {
+   "k": 2,
+   "silueta": 0.58847975730896
+  },
+  "gru_dia_completo": {
+   "k": 2,
+   "silueta": 0.413395494222641
+  },
+  "autoencoder": {
+   "k": 2,
+   "silueta": 0.16572515666484833
+  },
+  "calendario": {
+   "k": 4,
+   "silueta": 0.1841527372598648
+  }
+ },
+ "silueta_por_k": {
+  "gru_h": {
+   "2": 0.5885,
+   "3": 0.4343,
+   "4": 0.4198,
+   "5": 0.4222,
+   "6": 0.3893,
+   "7": 0.365,
+   "8": 0.3419
+  },
+  "gru_dia_completo": {
+   "2": 0.4134,
+   "3": 0.2189,
+   "4": 0.2262,
+   "5": 0.1936,
+   "6": 0.2162,
+   "7": 0.2186,
+   "8": 0.2302
+  },
+  "autoencoder": {
+   "2": 0.1657,
+   "3": 0.145,
+   "4": 0.1171,
+   "5": 0.138,
+   "6": 0.1388,
+   "7": 0.1536,
+   "8": 0.1463
+  },
+  "calendario": {
+   "2": 0.148,
+   "3": 0.1485,
+   "4": 0.1842,
+   "5": 0.172,
+   "6": 0.1749,
+   "7": 0.1575,
+   "8": 0.1548
+  }
+ },
+ "proxy_rmsle": {
+  "gru_h": 0.4376571232949755,
+  "gru_dia_completo": 0.3550011438938021,
+  "autoencoder": 0.3402024518152132,
+  "calendario": 0.32769725467712424,
+  "perfil_7_dias_previos": 0.5815622585990662
+ },
+ "proxy_rmsle_por_semilla": {
+  "gru_h_s1": 0.4363368084394098,
+  "gru_dia_completo_s1": 0.35378754863650796,
+  "autoencoder_s1": 0.3348476038765924,
+  "calendario_s1": 0.32769725467712424,
+  "gru_h_s2": 0.4389734670143249,
+  "gru_dia_completo_s2": 0.35621060450467573,
+  "autoencoder_s2": 0.3454743096386032,
+  "calendario_s2": 0.32769725467712424,
+  "perfil_7_dias_previos_s1": 0.5815622585990662
+ },
+ "estabilidad": {
+  "gru_h_k2": {
+   "k": 2,
+   "semillas": 1.0,
+   "bootstrap": 0.9765748656175439,
+   "bootstrap_min": 0.9242649601341762,
+   "2011_a_todo": 0.969116213057829
+  },
+  "gru_h_k4": {
+   "k": 4,
+   "semillas": 0.9983580525869263,
+   "bootstrap": 0.8825593385603903,
+   "bootstrap_min": 0.6890470248926578,
+   "2011_a_todo": 0.6087611673097275
+  },
+  "gru_dia_completo_k2": {
+   "k": 2,
+   "semillas": 1.0,
+   "bootstrap": 0.9783057486099389,
+   "bootstrap_min": 0.9093783150953314,
+   "2011_a_todo": 1.0
+  },
+  "gru_dia_completo_k4": {
+   "k": 4,
+   "semillas": 0.9720640268902035,
+   "bootstrap": 0.777427137225912,
+   "bootstrap_min": 0.3812975925037013,
+   "2011_a_todo": 0.5666824349548196
+  },
+  "autoencoder_k2": {
+   "k": 2,
+   "semillas": 0.9603773398543591,
+   "bootstrap": 0.8813684204398691,
+   "bootstrap_min": 0.8004974368041384,
+   "2011_a_todo": 0.9553931703097516
+  },
+  "autoencoder_k4": {
+   "k": 4,
+   "semillas": 0.3489471876811623,
+   "bootstrap": 0.38874456273834224,
+   "bootstrap_min": 0.29565441643410045,
+   "2011_a_todo": 0.29647891072062466
+  },
+  "calendario_k2": {
+   "k": 2,
+   "semillas": 0.9974984108246964,
+   "bootstrap": 0.9059699668869918,
+   "bootstrap_min": 0.8140471355286703,
+   "2011_a_todo": 0.7606670216650896
+  },
+  "calendario_k4": {
+   "k": 4,
+   "semillas": 1.0,
+   "bootstrap": 1.0,
+   "bootstrap_min": 1.0,
+   "2011_a_todo": 1.0
+  }
+ },
+ "params": {
+  "gru": "gru_con_yr (CONFIG_GRU con las 9 categoricas), semilla 1, train hasta 2012-06-30",
+  "gru_hidden": 64,
+  "autoencoder": "16 dim, ancho 128, MSE por bloques, semilla 1",
+  "umap": "n_neighbors 15, min_dist 0.1, coseno, random_state 42",
+  "kmeans": "n_init 10, k 2-8, random_state 42",
+  "proxy_k": 7,
+  "epocas_gru": 39,
+  "mejor_epoca_gru": 24,
+  "n_dias_fit": 492
+ },
+ "tiempos_s": {
+  "gru_completa_s": 353.9,
+  "autoencoder_s": 7.1,
+  "gru_proxy_s1_s": 313.0,
+  "gru_proxy_s2_s": 807.6,
+  "umap_s": 25.3,
+  "kmeans_s": 3.2,
+  "estabilidad_s": 17.9
+ }
+}
