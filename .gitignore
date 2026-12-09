@@ -32,3 +32,6 @@ Thumbs.db
 
 # Carpeta personal de laboratorios de clase (no forma parte del proyecto)
 labos/
+
+# Copias de trabajo de agentes (Claude Code)
+.claude/
