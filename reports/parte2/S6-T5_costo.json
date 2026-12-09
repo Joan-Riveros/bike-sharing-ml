@@ -1,0 +1,69 @@
+{
+  "dia_ejemplo": "2012-03-15",
+  "cpu": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+  "nucleos_logicos": 32,
+  "torch": "2.15.0+cpu",
+  "por_hilos": {
+    "2": {
+      "lgbm": {
+        "tamano_mb_por_modelo": 1.59,
+        "latencia_dia_por_modelo": {
+          "mediana_ms": 13.23,
+          "maximo_ms": 17.17,
+          "n": 30
+        }
+      },
+      "tcn": {
+        "parametros": 50841,
+        "tamano_mb_por_red": 0.22,
+        "latencia_dia_por_red": {
+          "mediana_ms": 1.43,
+          "maximo_ms": 1.54,
+          "n": 50
+        },
+        "preparar_dia_ms": 2.07
+      },
+      "chronos2": {
+        "parametros": 119477664,
+        "pesos_memoria_mb": 477.9,
+        "carga_s": 1.0,
+        "latencia_dia": {
+          "mediana_ms": 697.73,
+          "maximo_ms": 760.01,
+          "n": 8
+        }
+      }
+    },
+    "8": {
+      "lgbm": {
+        "tamano_mb_por_modelo": 1.59,
+        "latencia_dia_por_modelo": {
+          "mediana_ms": 15.33,
+          "maximo_ms": 16.29,
+          "n": 30
+        }
+      },
+      "tcn": {
+        "parametros": 50841,
+        "tamano_mb_por_red": 0.22,
+        "latencia_dia_por_red": {
+          "mediana_ms": 1.48,
+          "maximo_ms": 1.94,
+          "n": 50
+        },
+        "preparar_dia_ms": 2.88
+      },
+      "chronos2": {
+        "parametros": 119477664,
+        "pesos_memoria_mb": 477.9,
+        "carga_s": 1.0,
+        "latencia_dia": {
+          "mediana_ms": 358.34,
+          "maximo_ms": 537.57,
+          "n": 8
+        }
+      }
+    }
+  },
+  "rss_mb_al_final": 537
+}
