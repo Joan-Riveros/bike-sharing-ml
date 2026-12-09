@@ -1,0 +1,14 @@
+# Dependencias mínimas del Space de Hugging Face (app Gradio, solo INFERENCIA).
+# Mismas versiones que requirements.txt. Sin FLAML, SHAP, UMAP, MLflow, Optuna, Jupyter ni pytest.
+# torch solo CPU: el índice extra evita instalar la versión CUDA (varios GB) en el Space.
+--extra-index-url https://download.pytorch.org/whl/cpu
+numpy==2.5.3
+pandas==3.0.5
+scikit-learn==1.9.1
+lightgbm==4.7.0
+xgboost==2.1.4
+joblib==1.6.0
+matplotlib==3.11.2
+torch==2.15.0
+gradio==6.33.0
+huggingface_hub==2.6.0
