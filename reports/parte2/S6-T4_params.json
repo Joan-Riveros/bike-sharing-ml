@@ -1,0 +1,85 @@
+{
+  "comun": {
+    "modelo": "amazon/chronos-2",
+    "libreria": "chronos-forecasting 3.0.0",
+    "torch": "2.15.0+cpu",
+    "api": "Chronos2Pipeline.predict_df",
+    "reentrenado": false,
+    "dispositivo": "cpu",
+    "hilos_torch": 24,
+    "cpu": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+    "nucleos_logicos": 32,
+    "hora_emision": "00:00",
+    "pasos": 24,
+    "cuantil_puntual": 0.5,
+    "recorte": ">= 0",
+    "cross_learning": false,
+    "lote_fechas": 20,
+    "batch_size": 256,
+    "protocolo": "get_cv(gap=24)",
+    "n_fechas": 305,
+    "n_filas_validacion": 7300,
+    "contexto_faltantes": "NaN en el target (admitido por Chronos-2); clima interpolado como src/servicio.py datos_dia",
+    "bootstrap": {
+      "replicas": 2000,
+      "semilla": 42,
+      "unidad": "dia"
+    },
+    "carga_modelo_s": 1.3
+  },
+  "variantes": {
+    "chronos2": {
+      "contexto_h": 1008,
+      "covariables": true,
+      "covariables_lista": [
+        "temp",
+        "atemp",
+        "hum",
+        "windspeed",
+        "weathersit",
+        "hr",
+        "weekday",
+        "workingday",
+        "holiday"
+      ],
+      "tiempo_total_s": 138.2,
+      "n_fechas": 305,
+      "tiempo_por_dia_s": 0.453,
+      "latencia_1dia_mediana_s": 0.419,
+      "latencia_1dia_max_s": 0.432,
+      "rmsle_media": 0.4568
+    },
+    "chronos2_sin_cov": {
+      "contexto_h": 1008,
+      "covariables": false,
+      "covariables_lista": [],
+      "tiempo_total_s": 12.8,
+      "n_fechas": 305,
+      "tiempo_por_dia_s": 0.042,
+      "latencia_1dia_mediana_s": 0.089,
+      "latencia_1dia_max_s": 0.099,
+      "rmsle_media": 0.4914
+    },
+    "chronos2_ctx336": {
+      "contexto_h": 336,
+      "covariables": true,
+      "covariables_lista": [
+        "temp",
+        "atemp",
+        "hum",
+        "windspeed",
+        "weathersit",
+        "hr",
+        "weekday",
+        "workingday",
+        "holiday"
+      ],
+      "tiempo_total_s": 48.1,
+      "n_fechas": 305,
+      "tiempo_por_dia_s": 0.158,
+      "latencia_1dia_mediana_s": 0.191,
+      "latencia_1dia_max_s": 0.236,
+      "rmsle_media": 0.4934
+    }
+  }
+}
