@@ -30,16 +30,22 @@ class GRUDemanda(nn.Module):
 
     Parámetros: ``hidden`` (tamaño del estado GRU), ``dropout_entrada`` (sobre el historial), ``dim_cabeza`` (ancho del
     MLP), ``dropout_cabeza``, ``usar_historial`` y ``sesgo_inicial`` (valor inicial del sesgo de salida; se pasa la
-    media de ``y`` de los días de ajuste para que la red parta cerca de la escala del objetivo).
+    media de ``y`` de los días de ajuste para que la red parta cerca de la escala del objetivo) y
+    ``excluir_categoricas`` (categóricas de ``fut_cat`` que no entran a la red; por defecto ninguna). En el
+    protocolo se excluye ``yr``: en el fold 3 la validación empieza en 2012-01-01 y el año 1 nunca se vio en el
+    entrenamiento, así que su embedding queda sin entrenar y sesga la predicción (ficha 27).
     """
 
     def __init__(self, hidden: int = 64, dropout_entrada: float = 0.1, dim_cabeza: int = 64,
-                 dropout_cabeza: float = 0.1, usar_historial: bool = True, sesgo_inicial: float = 0.0):
+                 dropout_cabeza: float = 0.1, usar_historial: bool = True, sesgo_inicial: float = 0.0,
+                 excluir_categoricas=()):
         super().__init__()
         self.hidden, self.usar_historial = hidden, usar_historial
+        assert set(excluir_categoricas) <= set(CATEGORICAS), "categórica desconocida en excluir_categoricas"
+        self.usadas = [c for c in CATEGORICAS if c not in set(excluir_categoricas)]
         self.embeddings = nn.ModuleDict({c: nn.Embedding(CARDINALIDADES[c], dim_embedding(CARDINALIDADES[c]))
-                                         for c in CATEGORICAS})
-        self.dim_hora = sum(dim_embedding(CARDINALIDADES[c]) for c in CATEGORICAS) + len(NUMERICAS)
+                                         for c in self.usadas})
+        self.dim_hora = sum(dim_embedding(CARDINALIDADES[c]) for c in self.usadas) + len(NUMERICAS)
         if usar_historial:
             self.entrada = nn.Dropout(dropout_entrada)
             self.gru = nn.GRU(input_size=2, hidden_size=hidden, num_layers=1, batch_first=True)
@@ -58,7 +64,7 @@ class GRUDemanda(nn.Module):
 
     def vector_hora(self, fut_num: torch.Tensor, fut_cat: torch.Tensor) -> torch.Tensor:
         """Concatena los embeddings de las categóricas con el clima numérico: ``(n, 24, dim_hora)``."""
-        emb = [self.embeddings[c](fut_cat[..., j]) for j, c in enumerate(CATEGORICAS)]
+        emb = [self.embeddings[c](fut_cat[..., CATEGORICAS.index(c)]) for c in self.usadas]
         return torch.cat(emb + [fut_num], dim=-1)
 
     def forward(self, hist, fut_num, fut_cat) -> torch.Tensor:

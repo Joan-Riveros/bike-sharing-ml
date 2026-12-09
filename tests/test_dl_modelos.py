@@ -29,6 +29,14 @@ def test_forma_de_salida_y_embeddings():
     w = m.pesos_embeddings()
     assert set(w) == set(dd.CATEGORICAS)
     assert all(w[c].shape == (dd.CARDINALIDADES[c], dim_embedding(dd.CARDINALIDADES[c])) for c in w)
+    m_sin_yr = GRUDemanda(hidden=8, dim_cabeza=8, excluir_categoricas=["yr"])
+    assert set(m_sin_yr.pesos_embeddings()) == set(dd.CATEGORICAS) - {"yr"}
+    assert m_sin_yr(t["hist"], t["fut_num"], t["fut_cat"]).shape == (5, 24)
+    # cambiar solo la categórica excluida no altera la salida
+    t2 = {k: v.clone() for k, v in t.items()}
+    t2["fut_cat"][..., dd.CATEGORICAS.index("yr")] = 1 - t["fut_cat"][..., dd.CATEGORICAS.index("yr")]
+    m_sin_yr.eval()
+    assert torch.equal(m_sin_yr(t["hist"], t["fut_num"], t["fut_cat"]), m_sin_yr(t2["hist"], t2["fut_num"], t2["fut_cat"]))
     m0 = GRUDemanda(hidden=8, dim_cabeza=8, usar_historial=False)
     assert m0(t["hist"], t["fut_num"], t["fut_cat"]).shape == (5, 24)
     assert not any(n.startswith("gru") for n, _ in m0.named_parameters())
