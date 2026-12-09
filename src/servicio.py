@@ -54,6 +54,23 @@ class PredictorLGBM(Predictor):
 
 
 _CLASES = {"lgbm": PredictorLGBM}
+_FABRICAS = {}  # punto de extensión: nombre -> función ``fabrica(uso) -> Predictor`` (ensamble, redes, análogos...)
+
+
+def registrar_predictor(nombre: str, fabrica) -> None:
+    """Registra un predictor nuevo por nombre. ``fabrica(uso)`` recibe «evaluacion» o «produccion» y devuelve un ``Predictor``.
+
+    Con eso ``cargar_predictor(nombre, uso)`` lo entrega (con caché) y las pestañas de la app que listan
+    ``predictores_disponibles()`` lo ofrecen sin más cambios. No puede pisar a ``lgbm``.
+    """
+    if nombre in _CLASES or nombre in _FABRICAS:
+        raise ValueError(f"Ya existe un predictor llamado {nombre!r}")
+    _FABRICAS[nombre] = fabrica
+
+
+def predictores_disponibles() -> list:
+    """Nombres de los predictores que ``cargar_predictor`` sabe construir (el LightGBM más los registrados)."""
+    return sorted(set(_CLASES) | set(_FABRICAS))
 
 
 def cargar_predictor(nombre: str = "lgbm", uso: str = "evaluacion") -> Predictor:
@@ -61,10 +78,14 @@ def cargar_predictor(nombre: str = "lgbm", uso: str = "evaluacion") -> Predictor
 
     ``ValueError`` si el nombre o el uso no existen; ``FileNotFoundError`` (con instrucciones) si falta el modelo.
     """
-    if nombre not in _CLASES:
-        raise ValueError(f"Predictor desconocido: {nombre!r}. Opciones: {sorted(_CLASES)}")
+    if nombre not in _CLASES and nombre not in _FABRICAS:
+        raise ValueError(f"Predictor desconocido: {nombre!r}. Opciones: {predictores_disponibles()}")
     if uso not in USOS:
         raise ValueError(f"Uso desconocido: {uso!r}. Opciones: {USOS}")
+    if nombre in _FABRICAS:
+        if (nombre, uso) not in _PREDICTORES:
+            _PREDICTORES[(nombre, uso)] = _FABRICAS[nombre](uso)
+        return _PREDICTORES[(nombre, uso)]
     if (nombre, uso) not in _PREDICTORES:
         ruta = RUTAS_MODELO[uso]
         if not ruta.exists():
