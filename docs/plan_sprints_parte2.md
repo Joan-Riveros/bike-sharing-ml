@@ -315,21 +315,21 @@ Actualizar esta tabla al tomar y al terminar cada tarea (estado: pendiente, en c
 | S5-T1 | hecho | agente | `parte2/S5-T1-entorno` | 9 librerías instaladas y verificadas; `requirements-space.txt` creado; validación Parte I intacta (0.3732) |
 | S5-T2 | hecho | agente | `parte2/S5-T2-tracking` | `src/tracking.py` y referencia `lgbm_final_parte1` (0.3732 ± 0.0566), run_id `8337348ebdc8416a8ad6ba24d5258ab0` |
 | S5-T3 | hecho | agente | `parte2/S5-T3-oof` | Contrato OOF en `src/evaluate.py`; `reports/oof/lgbm.csv` (7 300 filas, 0.3732 ± 0.0566) adjunto a la referencia en MLflow |
-| S5-T4 | pendiente | | | |
-| S5-T5 | pendiente | | | Resultados preliminares en §1 |
+| S5-T4 | hecho | agente | `parte2/S5-T4-pruebas` | 79 pruebas (1 lenta que reproduce 0.3505), `scripts/entrenar_evaluacion.py` y CI en `.github/workflows/pruebas.yml` |
+| S5-T5 | hecho | agente | `parte2/S5-T5-mejoras` | Fichas 25 y 26. Los 4 candidatos cumplen la regla; propuesta de LightGBM v2: `lgbm_semillas` (0.3684, ningún fold peor). Decide S8-T1 |
 | S5-T6 | hecho | agente | `parte2/S5-T6-servicio` | `src/servicio.py` (predictor `lgbm`); producción `models/prod/lgbm.joblib`, run_id `86030eea91d84cc68e1466e39661077f` |
-| S5-T7 | en curso | agente | `parte2/S5-T7-app` | App con pestañas 1 y 2 y `scripts/publicar_hf.py` listos; falta que el PO publique modelos y Space (pasa a `hecho` al publicar) |
-| S5-T8 | pendiente | | | Extra |
-| S6-T1 | pendiente | | | |
+| S5-T7 | en curso | agente | `parte2/S5-T7-app` | App y script listos; model repo publicado. **Bloqueado:** Hugging Face exige PRO para Spaces Gradio (402). Decisión pendiente del PO (§8) |
+| S5-T8 | hecho | agente | `parte2/S5-T8-datos-recientes` | Factible, pero demanda 2026 = 3.4 veces la de 2012 (RMSLE ~1.0). Decisión del PO: no entra como predicción; se cita como evidencia de deriva |
+| S6-T1 | hecho | agente | `parte2/S6-T1-datos-dl` | `src/dl/datos.py` y 8 pruebas; baseline de sanidad 0.598 |
 | S6-T2 | pendiente | | | |
 | S6-T3 | pendiente | | | |
-| S6-T4 | pendiente | | | |
+| S6-T4 | hecho | agente | `parte2/S6-T4-chronos` | Ficha 29. Chronos-2 0.4568 (peor en 5 folds); ensamble diagnóstico con lgbm 0.3573: candidato a S6-T5 |
 | S6-T5 | pendiente | | | |
 | S6-T6 | pendiente | | | |
 | S6-T7 | pendiente | | | |
 | S7-T1 | pendiente | | | |
 | S7-T2 | pendiente | | | |
-| S7-T3 | pendiente | | | |
+| S7-T3 | hecho | agente | `parte2/S7-T3-monitoreo` | Ficha 33. Alarma de error RMSLE > 0.475 durante 3 días; PSI solo informativo (> 0.60). Reentrenar cada mes: −1.0 %. Sandy no dispara la alarma |
 | S7-T4 | pendiente | | | |
 | S7-T5 | pendiente | | | Extra |
 | S8-T1 | pendiente | | | |

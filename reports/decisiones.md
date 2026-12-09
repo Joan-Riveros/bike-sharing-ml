@@ -435,3 +435,113 @@ Decisión:        DOCUMENTAR. No cambia nada del modelo. Límites: el clima obse
                  los días del test son solo ilustrativos y el escenario «mañana» es sintético.
 Fuente consultada: plan §8.4 punto 4. Sin fuente externa.
 ```
+
+## Convenciones de las fichas de la Parte II (Sprints 5 a 8)
+Fichas 25 a 35 previstas en `docs/plan_sprints_parte2.md` §7. Cada una cita el `run_id` de MLflow (`mlflow.db`, ver `src/tracking.py`). Los resultados usan los mismos folds de la Parte I: las mejoras pequeñas son algo optimistas.
+
+## Ficha 25 — Ensamble de semillas de LightGBM y ensamble con XGBoost (borrador, S5-T5)
+```text
+Tema:            Reducir la varianza de LightGBM: promedio de 5 semillas y promedio con XGBoost
+Responsable:     Joan
+Por qué se probó: plan Parte II §1 (resultados previos): lo que mejoró en la prueba rápida del 09/12/2026 fue promediar modelos distintos. Se formaliza con el contrato OOF.
+Qué se hizo:     notebooks/10_tracking_y_mejoras.ipynb. Protocolo ficha 21: get_cv(gap=24) sobre train, lags 24/168/336, objetivo log1p, mismas 7 300 filas de validación (contrato OOF).
+                 (A) lgbm_semillas: promedio en escala log de 5 LightGBM (params_base + params_tuneados) con random_state 1..5, subsample=0.8, subsample_freq=1.
+                 (B) lgbm_xgb: promedio en escala log de LightGBM base y XGBRegressor(n_estimators=800, learning_rate=0.03, max_depth=7, subsample=0.8, colsample_bytree=0.8,
+                 min_child_weight=5, random_state=42), mismo preprocesador y lags. (XGBoost con n_jobs=4 en vez de -1 por contención de CPU; no cambia el resultado.)
+                 Comparación contra reports/oof/lgbm.csv; bootstrap por bloques de días (2 000 réplicas, semilla 42, remuestreo de días dentro de cada fold, estadístico = diferencia de la media de los 5 RMSLE).
+Resultado:       RMSLE por fold (f1..f5) y media ± std
+                 lgbm (base)     0.3902 0.4311 0.4117 0.3412 0.2916 | 0.3732 ± 0.0566
+                 lgbm_semillas   0.3851 0.4287 0.4037 0.3372 0.2873 | 0.3684 ± 0.0564  (mejora +0.0048, 0 folds peores; IC95 de la diferencia [-0.0069, -0.0027])
+                 lgbm_xgb        0.3843 0.4296 0.4119 0.3392 0.2902 | 0.3710 ± 0.0566  (mejora +0.0021, 1 fold peor (f3, -0.0002); IC95 [-0.0046, +0.0003], incluye el 0)
+                 Reproducen la prueba rápida del plan (0.3684 y 0.3710).
+                 run_id: `65c899a02ade49c7a328d688d99128b8` (lgbm_semillas) y `e280920e4e464fb1b46c086f4d74001f` (lgbm_xgb); OOF en reports/oof/.
+Decisión:        lgbm_semillas CUMPLE la regla de adopción con holgura (mejora en los 5 folds, IC95 excluye el 0): candidato a «LightGBM v2» (propuesta; decide S8-T1).
+                 lgbm_xgb cumple la regla por muy poco (mejora 0.0021 frente al mínimo 0.002, y un fold peor) y su IC95 incluye el 0: no es evidencia sólida; sirve como componente del ensamble final (S6-T5).
+                 Hipótesis: la ganancia es reducción de varianza (el modelo es sensible a la muestra y a la semilla), no un mejor ajuste; los folds ya se usaron mucho, la cifra es algo optimista.
+Fuente consultada: plan Parte II §1 y §3.3; documentación de LightGBM (bagging) y XGBoost. Sin otra fuente externa.
+```
+
+## Ficha 26 — Retuning de LightGBM con lags (Optuna) (borrador, S5-T5)
+```text
+Tema:            Búsqueda de hiperparámetros con Optuna sobre el pipeline con lags 24/168/336 (y su combinación con 5 semillas)
+Responsable:     Joan
+Por qué se probó: los parámetros actuales (ficha 4) se buscaron en el Sprint 2 sin lags y con gap=0; ahora el modelo usa lags y gap=24, así que pueden no ser los mejores.
+Qué se hizo:     notebooks/10_tracking_y_mejoras.ipynb. Optuna TPESampler(seed=42), 60 pruebas (tardaron unos 4 min (3.9 en la ejecución final), no hubo que reducirlas), objetivo = RMSLE medio de get_cv(gap=24) con los tres lags.
+                 Espacio: n_estimators 300-1500, learning_rate 0.01-0.1 (log), num_leaves 15-127, min_child_samples 10-150, colsample_bytree 0.5-1.0, subsample 0.6-1.0 con subsample_freq=1,
+                 reg_lambda 1e-3-10 (log), reg_alpha 1e-3-10 (log). Historial en reports/parte2/S5-T5_optuna.csv; parámetros en reports/parte2/S5-T5_params.json.
+                 (C) lgbm_optuna: mejores parámetros, una sola semilla (42). (D) lgbm_optuna_semillas: los mismos parámetros con el promedio de 5 semillas (1..5).
+                 AVISO DE OPTIMISMO: la búsqueda y la evaluación usan los mismos 5 folds (y esos folds ya sirvieron para elegir los parámetros anteriores). El 0.3661 es el mínimo de 60 pruebas ruidosas.
+Resultado:       Mejores parámetros: n_estimators=537, learning_rate=0.0606, num_leaves=21, min_child_samples=116, colsample_bytree=0.631, subsample=0.928 (freq 1), reg_lambda=6.50, reg_alpha=0.0063.
+                 RMSLE por fold (f1..f5) y media ± std
+                 lgbm (base)            0.3902 0.4311 0.4117 0.3412 0.2916 | 0.3732 ± 0.0566
+                 lgbm_optuna            0.3812 0.4289 0.4009 0.3374 0.2821 | 0.3661 ± 0.0576  (mejora +0.0071, 0 folds peores; IC95 [-0.0103, -0.0036])
+                 lgbm_optuna_semillas   0.3817 0.4285 0.4096 0.3366 0.2801 | 0.3673 ± 0.0597  (mejora +0.0059, 0 folds peores; IC95 [-0.0091, -0.0030])
+                 (lgbm_semillas de la ficha 25: 0.3684, +0.0048.)
+                 run_id: `c1b63f58f3a44df5bc64d7251517d142` (lgbm_optuna) y `f5867c4b3fa54a52a94fbab7673d4808` (lgbm_optuna_semillas); OOF en reports/oof/.
+Decisión:        Ambos CUMPLEN la regla de adopción. El retuning aporta unas 0.002 más que las semillas solas, pero ese margen es del orden del optimismo de buscar y evaluar en los mismos folds,
+                 y combinar semillas con los parámetros nuevos no suma (0.3673 frente a 0.3661, el promedio no ayuda cuando ya hay subsample alto y regularización fuerte).
+                 Propuesta: DOCUMENTAR y mantener lgbm_semillas como «LightGBM v2» más conservador; lgbm_optuna / lgbm_optuna_semillas quedan como alternativas para S8-T1.
+                 No se cambia CONFIG ni el modelo final. Hipótesis: la regularización más fuerte (reg_lambda, menos hojas, min_child_samples alto) ayuda en los folds con pocos datos (f1, f5).
+Fuente consultada: documentación de Optuna (TPESampler) y de LightGBM. Sin otra fuente externa.
+```
+
+## Ficha 29 — Chronos-2 sin reentrenar (borrador S6-T4; el PO la incorpora a `reports/decisiones.md`)
+```text
+Tema:            Chronos-2 (amazon/chronos-2, transformer preentrenado) como benchmark sin reentrenar, con clima y calendario como covariables futuras
+Responsable:     Joan (ejecutado por agente, revisado por el PO)
+Por qué se probó: plan Parte II §1 y S6-T4: un modelo de series de tiempo fundacional, sin ajuste, da una referencia de «qué tanto se logra sin entrenar con nuestros datos» frente a LightGBM y a las redes.
+Qué se hizo:     notebooks/12_chronos.ipynb (ejecutado, CPU, chronos-forecasting 3.0.0, torch 2.15.0+cpu). Protocolo get_cv(gap=24) sobre las 13 003 horas de train; filas = src.evaluate.filas_validacion (7 300).
+                 Alineación: los folds (1 460 h) no son múltiplo de 24, así que se agrupan las horas por fecha (305 fechas únicas), se emite un pronóstico a las 00:00 de cada fecha con 24 pasos y se conservan solo las horas del fold
+                 (una fecha repartida entre dos folds se pronostica una vez). El contexto es solo demanda observada anterior a las 00:00 (assert de no fuga); las 165 horas sin registro entran como NaN en el target (Chronos-2 lo admite, no se interpola).
+                 API: Chronos2Pipeline.predict_df(df, future_df, prediction_length=24, quantile_levels=[0.5], batch_size=256); una serie por fecha (cross_learning=False), lotes de 20 fechas.
+                 Covariables pasadas y futuras conocidas: temp, atemp, hum, windspeed, weathersit, hr, weekday, workingday, holiday; el clima de las horas sin registro se interpola en el tiempo como src/servicio.py datos_dia (clima real como «pronóstico», igual que el resto del protocolo).
+                 Predicción puntual = cuantil 0.5 recortado a >= 0. Variantes: chronos2 (1 008 h, con cov.), chronos2_sin_cov (1 008 h), chronos2_ctx336 (336 h, con cov.).
+                 Bootstrap por días: 2 000 réplicas, semilla 42, sobre las 7 300 filas. Configuración en reports/parte2/S6-T4_params.json; OOF en reports/oof/<variante>.csv (validar_oof OK).
+Resultado:       RMSLE por fold (f1..f5) y media ± std | vs LightGBM (mejora = lgbm − variante) | folds peor | regla | bootstrap (variante − lgbm, IC95%)
+                 lgbm (referencia)   0.3902 0.4311 0.4117 0.3412 0.2916 | 0.3732 ± 0.0566
+                 chronos2            0.4557 0.4669 0.4777 0.4701 0.4136 | 0.4568 ± 0.0254 | −0.0836 | 5 | NO cumple | +0.0808 [+0.0574, +0.1029]
+                 chronos2_sin_cov    0.5355 0.5354 0.4966 0.4952 0.3945 | 0.4914 ± 0.0577 | −0.1183 | 5 | NO cumple | +0.1176 [+0.0835, +0.1520]
+                 chronos2_ctx336     0.5217 0.5253 0.5111 0.4971 0.4118 | 0.4934 ± 0.0469 | −0.1202 | 5 | NO cumple | +0.1186 [+0.0911, +0.1464]
+                 Aporte de las covariables: sin_cov − chronos2 = +0.0368 [+0.0139, +0.0618] (el clima y el calendario ayudan). Contexto 336 h − 1 008 h = +0.0378 [+0.0204, +0.0558] (el contexto largo ayuda).
+                 RMSE / MAE medios (chronos2 vs lgbm): 51.0 / 30.6 vs 60.7 / 38.5 (mejor en bicis absolutas), pero peor en RMSLE: sobreestima de madrugada (0-5 h: RMSLE 0.674 vs 0.441; sesgo log +0.35); de 17 h en adelante iguala o supera a LightGBM (0.344 vs 0.356 y 0.341 vs 0.352).
+                 Ensamble solo diagnóstico (promedio en escala log de lgbm y chronos2, sin pesos): 0.3696 0.4002 0.3629 0.3571 0.2968 | 0.3573 ± 0.0377 | mejora +0.0158 | peor en 2 folds (f4, f5) | no cumple la regla estricta | −0.0177 [−0.0301, −0.0054]; correlación de errores log 0.589.
+                 Tiempo de inferencia en CPU (Intel, 24 hilos de torch, sin GPU): chronos2 138 s para 305 fechas en lotes (0.45 s por día), latencia de una consulta aislada 0.42 s; sin_cov 0.04 s/día (0.09 s aislada); ctx336 0.16 s/día (0.19 s aislada); carga del modelo 1.3 s con la caché caliente; pesos de 456 MB.
+Decisión:        DESCARTAR Chronos-2 como modelo del sistema: peor que LightGBM en los 5 folds (regla: no cumple). Se conserva como benchmark del informe («un modelo fundacional sin reentrenar no alcanza al modelo entrenado») y las 3 variantes quedan registradas.
+                 PROPUESTA para S6-T5 (decide el PO): evaluar chronos2 como miembro del ensamble log junto a lgbm/lgbm v2/GRU: aporta diversidad (error correlacionado 0.59) y baja la media 0.016, aunque con el promedio simple queda peor en 2 folds (f4, f5) y no cumple la regla estricta; no ajustar pesos sobre estos OOF.
+                 Para el Space: es viable en CPU (<0.5 s por consulta) pero exige torch + chronos-forecasting en requirements-space.txt y ~456 MB de pesos; el beneficio no lo justifica salvo que S6-T5 lo adopte en el ensamble.
+                 Atención: clima observado como pronóstico (favorece a los modelos con covariables); folds ya muy usados (optimismo, aplica por igual a lgbm); la API de covariables de chronos-forecasting 3.0.0 funcionó sin errores, no hizo falta alternativa; weathersit/hr/weekday se pasan como numéricas.
+Fuente consultada: Ansari et al. 2025, «Chronos-2: From Univariate to Universal Forecasting» (documentación e instalación de chronos-forecasting 3.0.0, docstrings de Chronos2Pipeline.predict_df). Plan Parte II §2.1, §3.3.
+```
+Registro MLflow: experimento `parte2-validacion`: chronos2 `43d904ecebf24359a9a3cd6ba2cfccec`, chronos2_sin_cov `49737b5b1c4f4beda97b8c850446cfc3`, chronos2_ctx336 `00bdd275c9d84f7baebec9094228524e`.
+
+## Ficha 33 — Monitoreo y política de actualización (S7-T3)
+```text
+Tema:            Monitoreo simulado de la operación (métricas diarias, PSI, alarmas) y reentrenamiento mensual
+Responsable:     Joan (ejecutado por agente, revisado por el PO)
+Por qué se probó: plan de la Parte II §1 (monitoreo y política de actualización) y S7-T3: saber qué alarmas habría disparado el sistema
+                 en jul-dic 2012 y si reentrenar cada mes ayuda.
+Qué se hizo:     src/monitoreo.py y notebooks/15_monitoreo.ipynb. Replay diario del 2012-07-01 al 2012-12-31 con src.servicio y el modelo de
+                 EVALUACIÓN (historial = real anterior al día). Por día: RMSLE (horas con registro), % de horas con pred < 0.8 * real, totales,
+                 lags faltantes, PSI de la demanda (ventana de 14 días hasta el día anterior frente a train, cortes por deciles de train, bins
+                 vacíos con epsilon 1e-4) y PSI de lag_24. Alarmas iniciales: PSI > 0.25 durante 7 días seguidos; RMSLE diario > 0.475 (P90 de la
+                 ficha 23) durante 3 días seguidos. Política mensual: el día 1 de ago a dic se reentrena (misma configuración que
+                 preparar_referencia) con todas las horas con target anteriores y se predice ese mes. El test se usó SOLO para simular operación
+                 (plan §2.3); no eligió modelos ni hiperparámetros. Calibración con umbrales alternativos usando también validación (OOF).
+Resultado:       RMSLE global del replay 0.3505 (= test de la Parte I); RMSLE diario mediana 0.267, P90 0.491.
+                 Reglas iniciales: error, 3 eventos y 10 días (22-25/11 Acción de Gracias, 8-10/12, 24-26/12); PSI de la demanda en alarma 128 días
+                 (7/07 a 5/11), PSI de lag_24 129 días (casi idéntico: es la demanda desplazada un día).
+                 Sandy (29-30/10): solo el 30/10 supera 0.475 (0.679, 11 horas registradas); NO dispara la alarma de error (exige 3 días) y el PSI
+                 ya estaba alarmado por estacionalidad.
+                 Calibración: PSI con 0.1 / 0.25 / 0.4: 161 / 128 / 67 días en alarma; la tasa de base de validación (ene-jun 2012 frente a 2011)
+                 tiene P90 0.58 y P95 0.62, así que el PSI frente a una referencia fija mide estacionalidad. RMSLE diario en validación (OOF):
+                 P80 0.433, P90 0.523, P95 0.606; sobre el replay: 0.433 -> 3 eventos/12 días, 0.475 -> 3/10, 0.523 -> 1/3.
+                 Política mensual (RMSLE sin -> con reentrenar): ago 0.2431 -> 0.2266, sep 0.2900 -> 0.2793, oct 0.3085 -> 0.2983, nov 0.4117 -> 0.4125,
+                 dic 0.4661 -> 0.4707; global 0.3505 -> 0.3469 (-1.0 %).
+                 run_id de MLflow: `74737190f5da425cba83b027788617f1` (experimento parte2-produccion)
+Decisión:        PROPUESTA (a aprobar por el grupo): alarma de error con RMSLE diario > 0.475 durante 3 días (sin cambio); PSI > 0.60 durante 7 días
+                 solo como indicador informativo (no dispara reentrenamiento); lag_24 sin alarma propia; reentrenamiento mensual como rutina de
+                 calendario. Sandy y otros eventos de un solo día se atienden con el respaldo de días análogos (S7-T1), no reentrenando.
+                 Limitaciones: el 0.475 salió del backtest del propio test (ficha 23); con 18 meses de historia el PSI no separa estacionalidad de
+                 deriva; la mejora mensual es pequeña y desigual (nov y dic empeoran); el 8-10/12 queda sin explicación de calendario.
+Fuente consultada: plan §2.3, §2.4 y S7-T3; ficha 23 (backtest y deriva). Regla práctica de PSI (0.1 / 0.25) de la literatura de riesgo de crédito.
+```
