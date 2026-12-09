@@ -20,7 +20,7 @@ from src.evaluate import COLUMNAS_OOF
 CONFIG_GRU = {
     "arquitectura": "gru", "hidden": 64, "dropout_entrada": 0.1, "dim_cabeza": 64, "dropout_cabeza": 0.1,
     "usar_historial": True, "lr": 1e-3, "weight_decay": 1e-4, "batch": 32, "max_epocas": 200, "paciencia": 15,
-    "frac_es": 0.1, "hilos": 8, "excluir_categoricas": ["yr", "mnth", "season", "holiday", "workingday"],  # quedan hr, weekday, weathersit, hr_workingday (plan §1)
+    "frac_es": 0.1, "hilos": 8, "excluir_categoricas": ["yr"],  # el año 1 no existe en el train del fold 3: su embedding quedaría sin entrenar
 }
 _CLAVES_MODELO = ("hidden", "dropout_entrada", "dim_cabeza", "dropout_cabeza", "usar_historial", "excluir_categoricas")
 _CACHE = {}

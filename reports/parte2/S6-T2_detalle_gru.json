@@ -53,8 +53,8 @@
   0.494693,
   0.340758
  ],
- "segundos_entrenamiento_total": 1221.5071225000029,
- "segundos_inferencia_total": 0.2522008999985701,
+ "segundos_entrenamiento_total": 1400.1943023999997,
+ "segundos_inferencia_total": 0.27596359999995457,
  "detalle": [
   {
    "fold": 1,
@@ -410,8 +410,8 @@
    ],
    "mejor_epoca": 156,
    "epocas": 171,
-   "segundos": 177.5969441999987,
-   "segundos_inferencia": 0.014440700000704965
+   "segundos": 129.31580060000002,
+   "segundos_inferencia": 0.014703300000007857
   },
   {
    "fold": 1,
@@ -745,8 +745,8 @@
    ],
    "mejor_epoca": 145,
    "epocas": 160,
-   "segundos": 114.46433800000159,
-   "segundos_inferencia": 0.015293299999029841
+   "segundos": 152.93458850000002,
+   "segundos_inferencia": 0.01764420000000655
   },
   {
    "fold": 1,
@@ -1140,8 +1140,8 @@
    ],
    "mejor_epoca": 175,
    "epocas": 190,
-   "segundos": 116.05802480000057,
-   "segundos_inferencia": 0.01876769999944372
+   "segundos": 157.82520500000004,
+   "segundos_inferencia": 0.022974500000032094
   },
   {
    "fold": 2,
@@ -1345,8 +1345,8 @@
    ],
    "mejor_epoca": 80,
    "epocas": 95,
-   "segundos": 83.82978290000028,
-   "segundos_inferencia": 0.017965600000025006
+   "segundos": 108.82470189999992,
+   "segundos_inferencia": 0.016364599999974416
   },
   {
    "fold": 2,
@@ -1590,8 +1590,8 @@
    ],
    "mejor_epoca": 100,
    "epocas": 115,
-   "segundos": 102.49502369999755,
-   "segundos_inferencia": 0.014218799999071052
+   "segundos": 107.44047259999991,
+   "segundos_inferencia": 0.016361100000040096
   },
   {
    "fold": 2,
@@ -1825,8 +1825,8 @@
    ],
    "mejor_epoca": 95,
    "epocas": 110,
-   "segundos": 100.36579080000229,
-   "segundos_inferencia": 0.017157999998744344
+   "segundos": 105.25905339999997,
+   "segundos_inferencia": 0.015736299999957737
   },
   {
    "fold": 3,
@@ -1980,8 +1980,8 @@
    ],
    "mejor_epoca": 55,
    "epocas": 70,
-   "segundos": 75.51685399999769,
-   "segundos_inferencia": 0.015220499997667503
+   "segundos": 77.35660419999999,
+   "segundos_inferencia": 0.019673000000011598
   },
   {
    "fold": 3,
@@ -2107,8 +2107,8 @@
    ],
    "mejor_epoca": 41,
    "epocas": 56,
-   "segundos": 58.90327519999846,
-   "segundos_inferencia": 0.017694500002107816
+   "segundos": 142.43805940000004,
+   "segundos_inferencia": 0.018951000000015483
   },
   {
    "fold": 3,
@@ -2236,8 +2236,8 @@
    ],
    "mejor_epoca": 42,
    "epocas": 57,
-   "segundos": 64.73589129999891,
-   "segundos_inferencia": 0.018927000000985572
+   "segundos": 77.36588269999993,
+   "segundos_inferencia": 0.01907219999998233
   },
   {
    "fold": 4,
@@ -2341,8 +2341,8 @@
    ],
    "mejor_epoca": 30,
    "epocas": 45,
-   "segundos": 55.81615990000137,
-   "segundos_inferencia": 0.017077999997127336
+   "segundos": 62.33185209999988,
+   "segundos_inferencia": 0.023495599999932892
   },
   {
    "fold": 4,
@@ -2544,8 +2544,8 @@
    ],
    "mejor_epoca": 79,
    "epocas": 94,
-   "segundos": 78.73874530000103,
-   "segundos_inferencia": 0.02124090000143042
+   "segundos": 78.91040150000003,
+   "segundos_inferencia": 0.01869910000004893
   },
   {
    "fold": 4,
@@ -2651,8 +2651,8 @@
    ],
    "mejor_epoca": 31,
    "epocas": 46,
-   "segundos": 48.32026730000143,
-   "segundos_inferencia": 0.01795270000002347
+   "segundos": 47.18254040000011,
+   "segundos_inferencia": 0.019058200000017678
   },
   {
    "fold": 5,
@@ -2738,8 +2738,8 @@
    ],
    "mejor_epoca": 21,
    "epocas": 36,
-   "segundos": 38.51760599999761,
-   "segundos_inferencia": 0.015130899999348912
+   "segundos": 37.914707200000066,
+   "segundos_inferencia": 0.01649150000002919
   },
   {
    "fold": 5,
@@ -2813,8 +2813,8 @@
    ],
    "mejor_epoca": 15,
    "epocas": 30,
-   "segundos": 34.009649000003265,
-   "segundos_inferencia": 0.01398450000124285
+   "segundos": 48.303592999999864,
+   "segundos_inferencia": 0.01813399999991816
   },
   {
    "fold": 5,
@@ -2956,8 +2956,8 @@
    ],
    "mejor_epoca": 49,
    "epocas": 64,
-   "segundos": 72.13877010000215,
-   "segundos_inferencia": 0.017127800001617288
+   "segundos": 66.79083990000004,
+   "segundos_inferencia": 0.018604999999979555
   }
  ]
 }
