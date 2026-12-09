@@ -28,10 +28,13 @@ GAP = CONFIG["lgbm"]["gap_con_lags"]
 P_FINAL = {**CONFIG["lgbm"]["params_base"], **CONFIG["lgbm"]["params_tuneados"]}
 
 
-def preparar_referencia():
-    """Devuelve ``(pipe, X_tr, y_tr)``: pipeline del modelo final (como el notebook 07) y el train con target."""
+def preparar_referencia(solo_train: bool = True):
+    """Devuelve ``(pipe, X, y)``: pipeline del modelo final (como el notebook 07) y sus datos con target.
+
+    Con ``solo_train=False`` los datos cubren todo el dataset (modelo de producción, ``scripts/entrenar_produccion.py``).
+    """
     df_l = agregar_lags(load_data(), horas=MF["horas_lags"])
-    train_l, _ = temporal_split(df_l)
+    train_l = temporal_split(df_l)[0] if solo_train else df_l
     X_tr, y_tr = separar_xy(train_l)
     pipe = Pipeline([("prep", build_preprocessor(lags=LAGS)), ("modelo", LGBMRegressor(**P_FINAL))])
     return pipe, X_tr, np.asarray(y_tr, float)
