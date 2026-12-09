@@ -1,8 +1,9 @@
-"""Bucle de entrenamiento de las redes por fold de ``get_cv(gap=24)`` (plan de la Parte II, S6-T2).
+"""Bucle de entrenamiento de las redes por fold de ``get_cv(gap=24)`` (plan de la Parte II, S6-T2 y S6-T3).
 
 Pérdida MSE enmascarada sobre ``log1p``; Adam; early stopping con el último 10 % cronológico de los días de train del
 fold (``separar_early_stopping``), nunca con el fold de validación; se restaura el mejor estado. El escalador se ajusta
-solo con los días de ajuste. Las semillas fijan ``torch``, ``numpy`` y ``random``.
+solo con los días de ajuste. Las semillas fijan ``torch``, ``numpy`` y ``random``. La clave ``arquitectura`` de la
+configuración (``"gru"`` o ``"tcn"``) elige la red; el resto del bucle es el mismo.
 """
 import copy
 import random
@@ -14,7 +15,7 @@ import torch
 
 from src.data_loader import load_data, separar_xy, temporal_split
 from src.dl import datos as dd
-from src.dl.modelos import GRUDemanda, perdida_enmascarada
+from src.dl.modelos import GRUDemanda, TCNDemanda, perdida_enmascarada
 from src.evaluate import COLUMNAS_OOF
 
 CONFIG_GRU = {
@@ -22,7 +23,21 @@ CONFIG_GRU = {
     "usar_historial": True, "lr": 1e-3, "weight_decay": 1e-4, "batch": 32, "max_epocas": 200, "paciencia": 15,
     "frac_es": 0.1, "hilos": 8, "excluir_categoricas": ["yr"],  # el año 1 no existe en el train del fold 3: su embedding quedaría sin entrenar
 }
+CONFIG_TCN = {
+    **CONFIG_GRU, "arquitectura": "tcn", "canales": 32, "kernel": 3, "dilataciones": [1, 2, 4, 8, 16, 32, 64],
+    "dropout_bloque": 0.1,
+}
 _CLAVES_MODELO = ("hidden", "dropout_entrada", "dim_cabeza", "dropout_cabeza", "usar_historial", "excluir_categoricas")
+_CLAVES_TCN = ("canales", "kernel", "dilataciones", "dropout_bloque")
+ARQUITECTURAS = {"gru": GRUDemanda, "tcn": TCNDemanda}
+
+
+def crear_modelo(config: dict, sesgo_inicial: float = 0.0):
+    """Instancia la red que indica ``config["arquitectura"]`` (``"gru"`` por defecto) con sus parámetros de la config."""
+    arq = config.get("arquitectura", "gru")
+    assert arq in ARQUITECTURAS, f"arquitectura desconocida: {arq}"
+    claves = _CLAVES_MODELO + (_CLAVES_TCN if arq == "tcn" else ())
+    return ARQUITECTURAS[arq](**{k: config[k] for k in claves}, sesgo_inicial=sesgo_inicial)
 _CACHE = {}
 
 
@@ -54,7 +69,7 @@ def _pasos(t: dict, idx) -> tuple:
 
 
 @torch.no_grad()
-def predecir(modelo: GRUDemanda, t: dict, lote: int = 256) -> torch.Tensor:
+def predecir(modelo, t: dict, lote: int = 256) -> torch.Tensor:
     """Predicción ``(n, 24)`` en ``log1p`` en modo evaluación (sin dropout), por lotes."""
     modelo.eval()
     n = len(t["y"])
@@ -68,9 +83,8 @@ def entrenar_red(t_fit: dict, t_es: dict, config: dict, semilla: int, verbose: b
     ``epocas`` ejecutadas y ``segundos``. Solo usa los tensores recibidos.
     """
     fijar_semilla(semilla)
-    mod_kw = {k: config[k] for k in _CLAVES_MODELO}
     mu = float((t_fit["y"] * t_fit["y_mask"]).sum() / t_fit["y_mask"].sum())
-    modelo = GRUDemanda(**mod_kw, sesgo_inicial=mu)
+    modelo = crear_modelo(config, mu)
     opt = torch.optim.Adam(modelo.parameters(), lr=config["lr"], weight_decay=config["weight_decay"])
     gen = torch.Generator().manual_seed(semilla)
     n, b = len(t_fit["y"]), config["batch"]
@@ -158,14 +172,16 @@ VARIANTES = {
     "gru": {**CONFIG_GRU},
     "gru_sin_hist": {**CONFIG_GRU, "usar_historial": False},
     "gru_con_yr": {**CONFIG_GRU, "excluir_categoricas": []},
+    "tcn": {**CONFIG_TCN, "excluir_categoricas": []},          # S6-T3: misma configuración que gru_con_yr (la GRU de referencia)
+    "tcn_sin_yr": {**CONFIG_TCN},                              # opcional: comparable con gru (sin yr)
 }
 SEMILLAS = (1, 2, 3)
 
 
-def correr_variante(nombre: str, config: dict, semillas=SEMILLAS, dir_detalle=None) -> dict:
+def correr_variante(nombre: str, config: dict, semillas=SEMILLAS, dir_detalle=None, tarea: str = "S6-T2") -> dict:
     """Entrena una variante en los 5 folds, guarda su OOF (``guardar_oof``) y el detalle por semilla y fold en JSON.
 
-    Escribe ``reports/oof/<nombre>.csv`` y ``reports/parte2/S6-T2_detalle_<nombre>.json`` (curvas de pérdida, épocas,
+    Escribe ``reports/oof/<nombre>.csv`` y ``reports/parte2/<tarea>_detalle_<nombre>.json`` (curvas de pérdida, épocas,
     tiempos y RMSLE por fold de cada semilla por separado). Devuelve el detalle.
     """
     import json
@@ -180,6 +196,6 @@ def correr_variante(nombre: str, config: dict, semillas=SEMILLAS, dir_detalle=No
               "rmsle_fold_promedio": metricas_oof(oof)["rmsle"].round(6).tolist(),
               "segundos_entrenamiento_total": sum(d["segundos"] for d in detalle),
               "segundos_inferencia_total": sum(d["segundos_inferencia"] for d in detalle), "detalle": detalle}
-    ruta = (dir_detalle or CONFIG["dir_reports"] / "parte2") / f"S6-T2_detalle_{nombre}.json"
+    ruta = (dir_detalle or CONFIG["dir_reports"] / "parte2") / f"{tarea}_detalle_{nombre}.json"
     ruta.write_text(json.dumps(salida, indent=1), encoding="utf-8")
     return salida
