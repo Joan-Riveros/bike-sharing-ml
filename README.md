@@ -80,6 +80,10 @@ run_id = registrar_ejecucion("mi_modelo", "parte2-validacion",
                              params={"n_estimators": 524}, por_fold=por_fold)   # por_fold: salida de validar_temporal
 ```
 
+### Predicciones fuera de muestra (OOF)
+
+Todo modelo evaluado guarda `reports/oof/<modelo>.csv` (versionado en Git) con `fecha_hora, fold, y_true, pred, modelo`, y siempre sobre las **mismas 7 300 filas** de validación de `get_cv(gap=24)` (`filas_validacion`). Así las comparaciones, el bootstrap por días y los ensambles se hacen leyendo archivos. Para un pipeline de scikit-learn: `predicciones_oof(...)`; las redes y Chronos construyen su `DataFrame` sobre `filas_validacion` y lo pasan por `guardar_oof` (que llama a `validar_oof`). Se leen con `cargar_oof("lgbm")` y `metricas_oof(df)` da las métricas por fold para registrarlas con `registrar_ejecucion`. El OOF del modelo final se regenera con `python scripts/generar_oof_referencia.py`.
+
 ## Estructura
 
 ```text

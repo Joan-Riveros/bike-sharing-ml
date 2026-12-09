@@ -1,4 +1,5 @@
 import time
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -112,3 +113,91 @@ def validar_temporal(pipeline, X, y, nombre: str = "modelo", cv=None, log_target
         resumen[f"{m}_media"] = float(por_fold[m].mean())
         resumen[f"{m}_std"] = float(por_fold[m].std(ddof=1))
     return por_fold, resumen
+
+
+# --- Contrato de predicciones fuera de muestra (OOF), plan de la Parte II §3.3 ---
+COLUMNAS_OOF = ["fecha_hora", "fold", "y_true", "pred", "modelo"]
+DIR_OOF = CONFIG["dir_reports"] / "oof"
+
+
+def filas_validacion(X, y) -> pd.DataFrame:
+    """Filas canónicas del protocolo: ``fecha_hora``, ``fold`` (1..k) e ``y_true`` de cada fold de ``get_cv(gap=24)``.
+
+    ``X`` (índice ``DatetimeIndex``) e ``y`` son las filas de train con target. Es la referencia con la que se alinea
+    cualquier modelo, sean pipelines de scikit-learn, redes o Chronos. Sobre las 13 003 horas de train da 7 300 filas.
+    """
+    assert isinstance(X.index, pd.DatetimeIndex) and X.index.is_monotonic_increasing, "X debe ser cronológico"
+    y = np.asarray(y, dtype=float)
+    partes = []
+    for k, (i_tr, i_va) in enumerate(get_cv(gap=CONFIG["lgbm"]["gap_con_lags"]).split(X), start=1):
+        partes.append(pd.DataFrame({"fecha_hora": X.index[i_va], "fold": k, "y_true": y[i_va]}))
+    return pd.concat(partes, ignore_index=True)
+
+
+def predicciones_oof(pipeline, X, y, modelo: str, log_target: bool = True) -> pd.DataFrame:
+    """OOF de un pipeline tipo scikit-learn: clona y ajusta por fold (igual que ``validar_temporal``).
+
+    Devuelve un DataFrame con ``COLUMNAS_OOF`` en el orden de ``filas_validacion``; ``pred`` está en bicicletas.
+    """
+    y = np.asarray(y, dtype=float)
+    partes = []
+    for k, (i_tr, i_va) in enumerate(get_cv(gap=CONFIG["lgbm"]["gap_con_lags"]).split(X), start=1):
+        assert i_tr.max() < i_va.min(), "el train de un fold debe ser anterior a su validación"
+        m = ajustar(clone(pipeline), X.iloc[i_tr], y[i_tr], log_target)
+        partes.append(pd.DataFrame({"fecha_hora": X.index[i_va], "fold": k, "y_true": y[i_va],
+                                    "pred": predecir_bicis(m, X.iloc[i_va], log_target), "modelo": modelo}))
+    return pd.concat(partes, ignore_index=True)[COLUMNAS_OOF]
+
+
+def validar_oof(df: pd.DataFrame, X, y) -> None:
+    """Comprueba que ``df`` cumple el contrato OOF; lanza ``ValueError`` con el motivo si no.
+
+    Exige: columnas exactas de ``COLUMNAS_OOF``; las mismas filas ``(fecha_hora, fold)`` que ``filas_validacion``;
+    ``y_true`` idéntico; ``pred`` sin NaN ni negativos; un único valor en ``modelo``.
+    """
+    faltan, sobran = set(COLUMNAS_OOF) - set(df.columns), set(df.columns) - set(COLUMNAS_OOF)
+    if faltan or sobran:
+        raise ValueError(f"Columnas OOF incorrectas: faltan {sorted(faltan)}, sobran {sorted(sobran)}")
+    ref = filas_validacion(X, y)
+    if len(df) != len(ref):
+        raise ValueError(f"El OOF tiene {len(df)} filas y el protocolo exige {len(ref)}")
+    claves = pd.DataFrame({"fecha_hora": pd.to_datetime(df["fecha_hora"]), "fold": df["fold"].astype(int)})
+    if claves.duplicated().any():
+        raise ValueError("El OOF tiene filas (fecha_hora, fold) repetidas")
+    unido = ref.merge(claves.assign(_pred=df["pred"].to_numpy(), _y=df["y_true"].to_numpy()),
+                      on=["fecha_hora", "fold"], how="left")
+    if unido["_y"].isna().any():
+        raise ValueError(f"Las filas (fecha_hora, fold) no coinciden con las de validación ({int(unido['_y'].isna().sum())} faltan)")
+    if not np.allclose(unido["_y"], unido["y_true"], equal_nan=True):
+        raise ValueError("y_true no coincide con el target de las filas de validación")
+    if unido["_pred"].isna().any():
+        raise ValueError("pred contiene NaN")
+    if (unido["_pred"] < 0).any():
+        raise ValueError("pred contiene valores negativos")
+    if df["modelo"].nunique() != 1:
+        raise ValueError(f"La columna modelo debe tener un único valor y tiene {df['modelo'].nunique()}")
+
+
+def guardar_oof(df: pd.DataFrame, X, y) -> Path:
+    """Valida el OOF y lo escribe en ``reports/oof/<modelo>.csv`` (``fecha_hora`` ISO, sin índice). Devuelve la ruta."""
+    validar_oof(df, X, y)
+    DIR_OOF.mkdir(parents=True, exist_ok=True)
+    ruta = DIR_OOF / f"{df['modelo'].iloc[0]}.csv"
+    salida = df[COLUMNAS_OOF].copy()
+    salida["fecha_hora"] = pd.to_datetime(salida["fecha_hora"]).dt.strftime("%Y-%m-%dT%H:%M:%S")
+    salida.to_csv(ruta, index=False)
+    return ruta
+
+
+def cargar_oof(modelo: str) -> pd.DataFrame:
+    """Lee ``reports/oof/<modelo>.csv`` con ``fecha_hora`` como datetime."""
+    return pd.read_csv(DIR_OOF / f"{modelo}.csv", parse_dates=["fecha_hora"])
+
+
+def metricas_oof(df: pd.DataFrame) -> pd.DataFrame:
+    """Métricas por fold de un OOF, con las columnas de ``METRICAS`` y el formato de ``por_fold`` de ``validar_temporal``."""
+    filas = []
+    for k, g in df.groupby("fold", sort=True):
+        filas.append({"fold": int(k), "n_val": len(g), "val_inicio": g["fecha_hora"].min(), "val_fin": g["fecha_hora"].max(),
+                      **calcular_metricas(g["y_true"], g["pred"])})
+    return pd.DataFrame(filas)

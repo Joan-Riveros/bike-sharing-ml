@@ -313,8 +313,8 @@ Actualizar esta tabla al tomar y al terminar cada tarea (estado: pendiente, en c
 | ID | Estado | Quién | Rama o PR | Nota |
 | :--- | :---: | :--- | :--- | :--- |
 | S5-T1 | hecho | agente | `parte2/S5-T1-entorno` | 9 librerías instaladas y verificadas; `requirements-space.txt` creado; validación Parte I intacta (0.3732) |
-| S5-T2 | hecho | agente | `parte2/S5-T2-tracking` | `src/tracking.py` y referencia `lgbm_final_parte1` (0.3732 ± 0.0566), run_id `576a8160a5e047cc827539fd7a31ce25` |
-| S5-T3 | pendiente | | | |
+| S5-T2 | hecho | agente | `parte2/S5-T2-tracking` | `src/tracking.py` y referencia `lgbm_final_parte1` (0.3732 ± 0.0566), run_id `8337348ebdc8416a8ad6ba24d5258ab0` |
+| S5-T3 | hecho | agente | `parte2/S5-T3-oof` | Contrato OOF en `src/evaluate.py`; `reports/oof/lgbm.csv` (7 300 filas, 0.3732 ± 0.0566) adjunto a la referencia en MLflow |
 | S5-T4 | pendiente | | | |
 | S5-T5 | pendiente | | | Resultados preliminares en §1 |
 | S5-T6 | pendiente | | | |
