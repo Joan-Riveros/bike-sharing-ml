@@ -148,7 +148,7 @@ Cada modelo evaluado guarda `reports/oof/<modelo>.csv` con columnas:
 - Los pesos de un ensamble **no se ajustan** sobre estos OOF (sería optimista): se usa el promedio simple en escala log, salvo que una ficha justifique otra cosa con validación anidada.
 
 ### 3.4 Convenciones de MLflow (`src/tracking.py`)
-- Tracking local en `mlruns/` (ya en `.gitignore`). Experimentos: `parte2-validacion`, `parte2-test-final`, `parte2-produccion`.
+- Tracking local con **backend SQLite**: `sqlite:///mlflow.db` en la raíz del repo, y los artefactos en `mlruns/`. Decisión del PO tras S5-T1: MLflow 3.18 deshabilita por defecto el tracking en carpeta. `mlflow.db` y `mlruns/` van en `.gitignore`. El URI se define en un solo lugar (`src/tracking.py`), nunca en cada notebook. Experimentos: `parte2-validacion`, `parte2-test-final`, `parte2-produccion`.
 - Cada ejecución registra:
   - **Tags obligatorios:** `tarea` (p. ej. `S6-T2`), `ficha` (número o `ninguna`), `modelo`, `protocolo` (`get_cv(gap=24)`), `datos_sha256` (hash de `hour.csv`), `git_commit`.
   - **Parámetros:** todos los hiperparámetros y semillas.
@@ -312,7 +312,7 @@ Actualizar esta tabla al tomar y al terminar cada tarea (estado: pendiente, en c
 
 | ID | Estado | Quién | Rama o PR | Nota |
 | :--- | :---: | :--- | :--- | :--- |
-| S5-T1 | pendiente | | | |
+| S5-T1 | hecho | agente | `parte2/S5-T1-entorno` | 9 librerías instaladas y verificadas; `requirements-space.txt` creado; validación Parte I intacta (0.3732) |
 | S5-T2 | pendiente | | | |
 | S5-T3 | pendiente | | | |
 | S5-T4 | pendiente | | | |

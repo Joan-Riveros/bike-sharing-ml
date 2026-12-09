@@ -31,8 +31,8 @@ Python **3.13** (verificado con 3.13.11) y las versiones fijadas de `requirement
 ```bash
 python -m venv .venv
 .venv\Scripts\activate
-pip install -r requirements.txt
-python -c "import numpy, pandas, sklearn, matplotlib, seaborn, lightgbm, shap, umap, flaml, joblib; print('ok')"
+pip install -r requirements.txt   # incluye torch solo CPU (--extra-index-url https://download.pytorch.org/whl/cpu)
+python -c "import numpy, pandas, sklearn, matplotlib, seaborn, lightgbm, shap, umap, flaml, joblib, xgboost, torch, mlflow, gradio, optuna, pytest, huggingface_hub, chronos, sentence_transformers; print('ok')"
 ```
 
 Los notebooks y scripts se ejecutan **desde la raíz del repositorio o desde `notebooks/`** (detectan la raíz buscando `config/config.py`). En Linux o macOS la activación es `source .venv/bin/activate`.

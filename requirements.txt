@@ -21,3 +21,17 @@ flaml[automl]==2.7.0
 # Herramienta AutoML elegida: FLAML (corre en Python 3.13 y no necesita Java; PyCaret 3.3 exige Python <= 3.11).
 # Hace falta el extra [automl]: sin él `from flaml import AutoML` falla (instala además xgboost).
 # Ver project_plan_crisp_dm.md 7.1 y la ficha 14 de reports/decisiones.md.
+
+# --- Parte II (S5-T1) ---
+# Verificadas en Python 3.13.11 con las versiones de arriba (pip check sin conflictos). Ver docs/plan_sprints_parte2.md.
+# torch solo CPU: la línea siguiente agrega el índice de ruedas CPU de PyTorch (en Linux evita descargar la versión CUDA).
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.15.0                  # S6 (GRU, TCN); se instala como 2.15.0+cpu
+mlflow==3.18.1                 # S5-T2 (tracking); con esta versión el tracking en carpeta exige MLFLOW_ALLOW_FILE_STORE=true o un URI sqlite:///
+gradio==6.33.0                 # S5-T7 (app)
+optuna==5.1.0                  # S5-T5 (retuning)
+pytest==9.2.0                  # S5-T4 (pruebas)
+huggingface_hub==2.6.0         # S5-T7, S8-T3 (Space y model repo)
+chronos-forecasting==3.0.0     # S6-T4 (Chronos-2; el modelo amazon/chronos-2 se descarga aparte, unos 478 MB)
+sentence-transformers==6.3.0   # S7-T5 (embeddings de texto; intfloat/multilingual-e5-small, unos 493 MB)
+xgboost==2.1.4                 # S5-T5 (ya venía con flaml[automl]; se fija explícitamente)
