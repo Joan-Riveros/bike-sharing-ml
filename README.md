@@ -58,6 +58,21 @@ Los notebooks y scripts se ejecutan **desde la raíz del repositorio o desde `no
 
 ## Uso del modelo final
 
+Punto de entrada recomendado: la fachada `src/servicio.py` (la app y las pruebas solo importan este módulo). Reutiliza `src/predict.py`.
+
+```python
+from src.servicio import cargar_predictor, datos_dia, pronosticar_semana
+
+predictor = cargar_predictor("lgbm", uso="evaluacion")   # "produccion" = entrenado con todo el dataset
+d = datos_dia("2012-09-12")                              # pronóstico (clima real), historial previo, feriado y demanda real
+pred = predictor.predecir_dia("2012-09-12", d["pronostico"], d["historial"], d["feriado"])
+# pronosticar_semana(predictor, fecha_inicio, pronosticos, historial, feriados) encadena de 1 a 7 días
+```
+
+`predecir_dia` devuelve un DataFrame indexado por `fecha_hora` con `hr`, `prediccion` (bicicletas), `lags_faltantes` y `respaldo`. El modelo de evaluación (`models/lgbm_final.joblib`) se genera con el notebook 07; el de producción (`models/prod/lgbm.joblib`, todo el dataset hasta 2012-12-31) con `python scripts/entrenar_produccion.py`.
+
+Uso directo de `src/predict.py`:
+
 ```python
 from src.predict import cargar_modelo, predecir_dia
 
