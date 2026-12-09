@@ -173,6 +173,8 @@ def avisos(df_filtro: pd.DataFrame, fecha, similares: pd.DataFrame, tipo=None) -
         out.append(f"La referencia {f.date()} tiene solo {int(r['horas_registro'])} de 24 horas registradas: su curva y su total están incompletos.")
     if (r["tipo_dia"] == "feriado"):
         out.append("La referencia es feriado: hay muy pocos feriados (21) para encontrar parecidos del mismo tipo.")
+    if len(similares) == 0:
+        out.append(f"No hay parecidos: ningún día del filtro comparte al menos {MIN_HORAS_COMUN} horas con registro con la referencia.")
     pocas = similares[similares["horas_registro"] < POCAS_HORAS]
     if len(pocas):
         out.append("Parecidos con pocas horas registradas: " + ", ".join(f"{d:%Y-%m-%d} ({int(h)} h)" for d, h in zip(pocas["fecha"], pocas["horas_registro"])) + ".")
