@@ -130,4 +130,4 @@ from src.evaluate import rmsle, evaluar_pipeline, get_cv, validar_temporal
 
 ## Siguientes pasos (Parte II)
 
-Modelos secuenciales (LSTM), lags dinámicos, *fallback* sin lags, interpolación de horas ausentes del pronóstico y monitoreo de la deriva de la demanda (PSI de la demanda y de sus lags). El plan detallado (deep learning, embeddings, MLOps, recuperación, demo integrada, monitoreo y política de actualización) está en la sección 13 de `reports/joan/informe_tecnico.md`.
+Modelos secuenciales (LSTM), lags dinámicos, *fallback* sin lags, interpolación de horas ausentes del pronóstico y monitoreo de la deriva de la demanda (PSI de la demanda y de sus lags). El plan detallado (deep learning, embeddings, MLOps, recuperación, demo integrada, monitoreo y política de actualización) está en la sección 13 de `reports/joan/informe_tecnico.md`. Las decisiones tomadas y el plan de los Sprints 5 a 8 están en [`docs/plan_sprints_parte2.md`](docs/plan_sprints_parte2.md).
