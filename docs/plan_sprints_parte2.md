@@ -321,14 +321,14 @@ Actualizar esta tabla al tomar y al terminar cada tarea (estado: pendiente, en c
 | S5-T7 | en curso | agente | `parte2/S5-T7-app` | App y script listos; model repo publicado. **Bloqueado:** Hugging Face exige PRO para Spaces Gradio (402). Decisión pendiente del PO (§8) |
 | S5-T8 | hecho | agente | `parte2/S5-T8-datos-recientes` | Factible, pero demanda 2026 = 3.4 veces la de 2012 (RMSLE ~1.0). Decisión del PO: no entra como predicción; se cita como evidencia de deriva |
 | S6-T1 | hecho | agente | `parte2/S6-T1-datos-dl` | `src/dl/datos.py` y 8 pruebas; baseline de sanidad 0.598 |
-| S6-T2 | pendiente | | | |
+| S6-T2 | hecho | agente | `parte2/S6-T2-gru` | Ficha 27. GRU no supera a LightGBM (con yr 0.4190; sin yr 0.4563). Referencia para S6-T5/T6: `gru_con_yr`. El historial aporta en los 5 folds |
 | S6-T3 | pendiente | | | |
 | S6-T4 | hecho | agente | `parte2/S6-T4-chronos` | Ficha 29. Chronos-2 0.4568 (peor en 5 folds); ensamble diagnóstico con lgbm 0.3573: candidato a S6-T5 |
 | S6-T5 | pendiente | | | |
 | S6-T6 | pendiente | | | |
 | S6-T7 | pendiente | | | |
 | S7-T1 | pendiente | | | |
-| S7-T2 | pendiente | | | |
+| S7-T2 | en curso | agente | `parte2/S7-T2-explorador` | Modo «parecidos en demanda» hecho (`reports/app/dias.csv`, pestaña). Falta el modo «condiciones» (depende de S7-T1) |
 | S7-T3 | hecho | agente | `parte2/S7-T3-monitoreo` | Ficha 33. Alarma de error RMSLE > 0.475 durante 3 días; PSI solo informativo (> 0.60). Reentrenar cada mes: −1.0 %. Sandy no dispara la alarma |
 | S7-T4 | pendiente | | | |
 | S7-T5 | pendiente | | | Extra |
