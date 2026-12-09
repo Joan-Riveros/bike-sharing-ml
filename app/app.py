@@ -13,9 +13,9 @@ if str(RAIZ) not in sys.path:
 import gradio as gr
 
 from app.modelos_hf import asegurar_modelos
-from app.pestanas import escenario, monitoreo, reproducir
+from app.pestanas import escenario, monitoreo, parecidos, reproducir
 
-PESTANAS = [("Reproducir un día real", reproducir), ("¿Y si el clima cambia?", escenario), ("Monitoreo", monitoreo)]
+PESTANAS = [("Reproducir un día real", reproducir), ("¿Y si el clima cambia?", escenario), ("Monitoreo", monitoreo), ("Días parecidos", parecidos)]
 
 
 def construir_demo() -> gr.Blocks:
