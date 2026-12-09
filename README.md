@@ -69,6 +69,17 @@ pred = predecir_dia("2012-09-12", pronostico, historial_cnt, feriado=False, mode
 - `historial_cnt`: Series horaria con la demanda observada **anterior** al día (se rechaza si incluye horas del día o posteriores).
 - Devuelve un DataFrame con `prediccion` (bicicletas) y `lags_faltantes`. Si alguna hora no tiene ningún lag, emite un aviso: el modelo no es fiable en ese caso.
 
+## Seguimiento de experimentos (MLflow)
+
+Todo experimento de la Parte II se registra con `src/tracking.py`, el único módulo que habla con MLflow. El registro está en `mlflow.db` (SQLite) y los artefactos en `mlruns/`; ambos están fuera de Git. Para abrir la interfaz, desde la raíz: `mlflow ui --backend-store-uri sqlite:///mlflow.db`. La ejecución de referencia (LightGBM final, 0.3732) se registra con `python scripts/registrar_referencia_parte1.py`.
+
+```python
+from src.tracking import registrar_ejecucion
+run_id = registrar_ejecucion("mi_modelo", "parte2-validacion",
+                             tags={"tarea": "S5-T5", "ficha": "25", "modelo": "lgbm", "protocolo": "get_cv(gap=24)"},
+                             params={"n_estimators": 524}, por_fold=por_fold)   # por_fold: salida de validar_temporal
+```
+
 ## Estructura
 
 ```text
