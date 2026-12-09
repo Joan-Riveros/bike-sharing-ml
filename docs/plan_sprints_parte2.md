@@ -152,7 +152,7 @@ Cada modelo evaluado guarda `reports/oof/<modelo>.csv` con columnas:
 - Cada ejecución registra:
   - **Tags obligatorios:** `tarea` (p. ej. `S6-T2`), `ficha` (número o `ninguna`), `modelo`, `protocolo` (`get_cv(gap=24)`), `datos_sha256` (hash de `hour.csv`), `git_commit`.
   - **Parámetros:** todos los hiperparámetros y semillas.
-  - **Métricas:** `rmsle_media`, `rmsle_std`, `rmsle_fold_1` a `rmsle_fold_5` (y `rmse`, `mae`, `r2` medias).
+  - **Métricas:** `rmsle_media`, `rmsle_std`, `rmsle_fold_1` a `rmsle_fold_5`, `rmse_media`, `mae_media` y `r2_media`; las métricas del test llevan el prefijo `test_` (por ejemplo `test_rmsle`).
   - **Artefactos:** el OOF (§3.3) y, si corresponde, el modelo.
 - Cada ficha nueva cita el `run_id`. Objetivo de la rúbrica: cualquier cifra del informe se reproduce desde un `run_id`.
 - Registry: modelo `bike-demand` con alias `evaluacion` y `produccion`.
@@ -313,7 +313,7 @@ Actualizar esta tabla al tomar y al terminar cada tarea (estado: pendiente, en c
 | ID | Estado | Quién | Rama o PR | Nota |
 | :--- | :---: | :--- | :--- | :--- |
 | S5-T1 | hecho | agente | `parte2/S5-T1-entorno` | 9 librerías instaladas y verificadas; `requirements-space.txt` creado; validación Parte I intacta (0.3732) |
-| S5-T2 | pendiente | | | |
+| S5-T2 | hecho | agente | `parte2/S5-T2-tracking` | `src/tracking.py` y referencia `lgbm_final_parte1` (0.3732 ± 0.0566), run_id `576a8160a5e047cc827539fd7a31ce25` |
 | S5-T3 | pendiente | | | |
 | S5-T4 | pendiente | | | |
 | S5-T5 | pendiente | | | Resultados preliminares en §1 |
