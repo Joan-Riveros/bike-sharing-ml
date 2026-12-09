@@ -99,6 +99,16 @@ run_id = registrar_ejecucion("mi_modelo", "parte2-validacion",
 
 Todo modelo evaluado guarda `reports/oof/<modelo>.csv` (versionado en Git) con `fecha_hora, fold, y_true, pred, modelo`, y siempre sobre las **mismas 7 300 filas** de validación de `get_cv(gap=24)` (`filas_validacion`). Así las comparaciones, el bootstrap por días y los ensambles se hacen leyendo archivos. Para un pipeline de scikit-learn: `predicciones_oof(...)`; las redes y Chronos construyen su `DataFrame` sobre `filas_validacion` y lo pasan por `guardar_oof` (que llama a `validar_oof`). Se leen con `cargar_oof("lgbm")` y `metricas_oof(df)` da las métricas por fold para registrarlas con `registrar_ejecucion`. El OOF del modelo final se regenera con `python scripts/generar_oof_referencia.py`.
 
+## Demo (Gradio)
+
+La app (`app/app.py`) tiene dos pestañas con el modelo de evaluación: «Reproducir un día real» y «¿Y si el clima cambia?» (días del test, que el modelo nunca vio). Solo usa `src/servicio.py`. En local, con los modelos generados (`models/lgbm_final.joblib` y `models/prod/lgbm.joblib`):
+
+```bash
+python app/app.py        # abre http://127.0.0.1:7860
+```
+
+Publicación (la hace el PO; los repos se crean privados): iniciar sesión con `hf auth login` y ejecutar `python scripts/publicar_hf.py modelos` (sube los modelos con su model card) y `python scripts/publicar_hf.py space` (arma y sube el Space). Ambos aceptan `--dry-run`. Si el model repo es privado, hay que definir el secreto `HF_TOKEN` en los ajustes del Space para que descargue los modelos. Repos: `JoanRiveros/bike-sharing-demand` (Space) y `JoanRiveros/bike-sharing-demand-modelos` (modelos).
+
 ## Estructura
 
 ```text

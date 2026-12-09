@@ -317,8 +317,8 @@ Actualizar esta tabla al tomar y al terminar cada tarea (estado: pendiente, en c
 | S5-T3 | hecho | agente | `parte2/S5-T3-oof` | Contrato OOF en `src/evaluate.py`; `reports/oof/lgbm.csv` (7 300 filas, 0.3732 ± 0.0566) adjunto a la referencia en MLflow |
 | S5-T4 | pendiente | | | |
 | S5-T5 | pendiente | | | Resultados preliminares en §1 |
-| S5-T6 | hecho | agente | `parte2/S5-T6-servicio` | `src/servicio.py` (predictor `lgbm`); producción `models/prod/lgbm.joblib`, run_id `217a6fce69a54704ba6ba3f02aeaf2d9` |
-| S5-T7 | pendiente | | | |
+| S5-T6 | hecho | agente | `parte2/S5-T6-servicio` | `src/servicio.py` (predictor `lgbm`); producción `models/prod/lgbm.joblib`, run_id `86030eea91d84cc68e1466e39661077f` |
+| S5-T7 | en curso | agente | `parte2/S5-T7-app` | App con pestañas 1 y 2 y `scripts/publicar_hf.py` listos; falta que el PO publique modelos y Space (pasa a `hecho` al publicar) |
 | S5-T8 | pendiente | | | Extra |
 | S6-T1 | pendiente | | | |
 | S6-T2 | pendiente | | | |
