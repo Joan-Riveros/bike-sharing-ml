@@ -162,7 +162,7 @@ def entradas_autoencoder(t: dict) -> tuple:
 
 
 def entradas_calendario(t: dict) -> np.ndarray:
-    """Referencia simple sin aprendizaje: clima medio del día, fracción de horas por ``weathersit``, calendario (15)."""
+    """Referencia simple sin aprendizaje: clima medio del día, fracción de horas por ``weathersit``, calendario (15): 22 columnas."""
     cat = t["fut_cat"]
     n = cat.shape[0]
     wsit = torch.nn.functional.one_hot(cat[..., dd.CATEGORICAS.index("weathersit")], 3).float().mean(1)
@@ -241,7 +241,7 @@ def embedding_autoencoder(ae: AutoencoderDia, escalador: dd.EscaladorFold, tabla
 
 
 def referencia_calendario(escalador: dd.EscaladorFold, tabla: pd.DataFrame = None, dias=None) -> np.ndarray:
-    """Vector de la referencia simple (19 columnas) de cada día; usa el mismo escalado de ``escalador``."""
+    """Vector de la referencia simple (22 columnas) de cada día; usa el mismo escalado de ``escalador``."""
     tabla = dd.tabla_horaria() if tabla is None else tabla
     dias = dias_todos(tabla) if dias is None else pd.DatetimeIndex(dias)
     return entradas_calendario(escalador.transform(dias, tabla))
