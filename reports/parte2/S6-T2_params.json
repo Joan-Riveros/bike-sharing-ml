@@ -1,0 +1,133 @@
+{
+  "comun": {
+    "protocolo": "get_cv(gap=24)",
+    "n_filas_validacion": 7300,
+    "perdida": "MSE enmascarada sobre log1p",
+    "optimizador": "Adam",
+    "semillas": [
+      1,
+      2,
+      3
+    ],
+    "promedio_semillas": "en escala log",
+    "escalador": "ajustado con los dias de ajuste del fold (train sin el 10 % final)",
+    "early_stopping": "ultimo 10 % cronologico de los dias de train del fold; restaura el mejor estado",
+    "torch": "2.15.0+cpu",
+    "cpu": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+    "nucleos_logicos": 32,
+    "bootstrap": {
+      "replicas": 2000,
+      "semilla": 42,
+      "unidad": "dia"
+    }
+  },
+  "variantes": {
+    "gru": {
+      "arquitectura": "gru",
+      "hidden": 64,
+      "dropout_entrada": 0.1,
+      "dim_cabeza": 64,
+      "dropout_cabeza": 0.1,
+      "usar_historial": true,
+      "lr": 0.001,
+      "weight_decay": 0.0001,
+      "batch": 32,
+      "max_epocas": 200,
+      "paciencia": 15,
+      "frac_es": 0.1,
+      "hilos": 6,
+      "excluir_categoricas": [
+        "yr"
+      ],
+      "semillas": [
+        1,
+        2,
+        3
+      ],
+      "rmsle_media": 0.4563,
+      "rmsle_semillas_sueltas": {
+        "1": 0.5127,
+        "2": 0.457,
+        "3": 0.4562
+      },
+      "segundos_entrenamiento_total": 1400.2,
+      "segundos_inferencia_total": 0.28,
+      "latencia_1dia_ms": {
+        "gru_1hilos": 4.29,
+        "gru_8hilos": 6.0,
+        "gru_sin_hist_1hilos": 0.12,
+        "gru_sin_hist_8hilos": 0.13,
+        "gru_con_yr_1hilos": 6.02,
+        "gru_con_yr_8hilos": 7.34
+      }
+    },
+    "gru_sin_hist": {
+      "arquitectura": "gru",
+      "hidden": 64,
+      "dropout_entrada": 0.1,
+      "dim_cabeza": 64,
+      "dropout_cabeza": 0.1,
+      "usar_historial": false,
+      "lr": 0.001,
+      "weight_decay": 0.0001,
+      "batch": 32,
+      "max_epocas": 200,
+      "paciencia": 15,
+      "frac_es": 0.1,
+      "hilos": 2,
+      "excluir_categoricas": [
+        "yr"
+      ],
+      "semillas": [
+        1,
+        2,
+        3
+      ],
+      "rmsle_media": 0.5392,
+      "rmsle_semillas_sueltas": {
+        "1": 0.6071,
+        "2": 0.5502,
+        "3": 0.5289
+      },
+      "segundos_entrenamiento_total": 33.2,
+      "segundos_inferencia_total": 0.01,
+      "latencia_1dia_ms": {
+        "gru_sin_hist_1hilos": 0.12,
+        "gru_sin_hist_8hilos": 0.13
+      }
+    },
+    "gru_con_yr": {
+      "arquitectura": "gru",
+      "hidden": 64,
+      "dropout_entrada": 0.1,
+      "dim_cabeza": 64,
+      "dropout_cabeza": 0.1,
+      "usar_historial": true,
+      "lr": 0.001,
+      "weight_decay": 0.0001,
+      "batch": 32,
+      "max_epocas": 200,
+      "paciencia": 15,
+      "frac_es": 0.1,
+      "hilos": 4,
+      "excluir_categoricas": [],
+      "semillas": [
+        1,
+        2,
+        3
+      ],
+      "rmsle_media": 0.419,
+      "rmsle_semillas_sueltas": {
+        "1": 0.4694,
+        "2": 0.4242,
+        "3": 0.427
+      },
+      "segundos_entrenamiento_total": 1742.4,
+      "segundos_inferencia_total": 0.25,
+      "latencia_1dia_ms": {
+        "gru_con_yr_1hilos": 6.02,
+        "gru_con_yr_8hilos": 7.34
+      }
+    }
+  }
+}
