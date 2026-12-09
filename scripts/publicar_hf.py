@@ -100,6 +100,9 @@ def armar_space(destino: Path) -> list:
     (destino / "data" / "raw").mkdir(parents=True)
     for nombre in ("hour.csv", "Readme.txt"):
         shutil.copy2(RAIZ / "data" / "raw" / nombre, destino / "data" / "raw" / nombre)
+    (destino / "reports" / "monitoreo").mkdir(parents=True)  # salidas precalculadas de la pestaña «Monitoreo»
+    for csv in sorted((RAIZ / "reports" / "monitoreo").glob("*.csv")):
+        shutil.copy2(csv, destino / "reports" / "monitoreo" / csv.name)
     shutil.copy2(RAIZ / "requirements-space.txt", destino / "requirements.txt")
     (destino / "app.py").write_text(ADAPTADOR, encoding="utf-8")
     (destino / "README.md").write_text(SPACE_README, encoding="utf-8")
