@@ -1,0 +1,348 @@
+{
+  "tarea": "S6-T5",
+  "ficha": 30,
+  "protocolo": "get_cv(gap=24)",
+  "n_filas_validacion": 7300,
+  "referencia_regla": {
+    "lgbm": 0.3732,
+    "lgbm_semillas": 0.3684,
+    "min_mejora_rmsle": 0.002,
+    "max_folds_peor": 1
+  },
+  "combinacion": "expm1(sum w_i * log1p(pred_i)), w_i >= 0, suma 1",
+  "candidatos": {
+    "A": {
+      "componentes": [
+        "lgbm_semillas"
+      ],
+      "pesos": "iguales",
+      "rmsle_folds": [
+        0.3851,
+        0.4287,
+        0.4037,
+        0.3372,
+        0.2873
+      ],
+      "rmsle_media": 0.3684,
+      "mejora_vs_lgbm": 0.0048,
+      "folds_peor_vs_lgbm": 0,
+      "cumple_regla": true
+    },
+    "B": {
+      "componentes": [
+        "lgbm_semillas",
+        "chronos2"
+      ],
+      "pesos": "iguales",
+      "rmsle_folds": [
+        0.3675,
+        0.4001,
+        0.3606,
+        0.3569,
+        0.2973
+      ],
+      "rmsle_media": 0.3565,
+      "mejora_vs_lgbm": 0.0167,
+      "folds_peor_vs_lgbm": 2,
+      "cumple_regla": false
+    },
+    "C": {
+      "componentes": [
+        "lgbm_semillas",
+        "chronos2",
+        "tcn"
+      ],
+      "pesos": "iguales",
+      "rmsle_folds": [
+        0.3496,
+        0.3902,
+        0.3769,
+        0.3491,
+        0.2752
+      ],
+      "rmsle_media": 0.3482,
+      "mejora_vs_lgbm": 0.025,
+      "folds_peor_vs_lgbm": 1,
+      "cumple_regla": true
+    },
+    "D": {
+      "componentes": [
+        "lgbm_semillas",
+        "chronos2",
+        "tcn"
+      ],
+      "pesos": "anidados",
+      "rmsle_folds": [
+        0.3496,
+        0.3907,
+        0.3795,
+        0.3438,
+        0.2746
+      ],
+      "rmsle_media": 0.3476,
+      "mejora_vs_lgbm": 0.0255,
+      "folds_peor_vs_lgbm": 1,
+      "cumple_regla": true
+    },
+    "E": {
+      "componentes": [
+        "lgbm_semillas",
+        "tcn"
+      ],
+      "pesos": "iguales",
+      "rmsle_folds": [
+        0.3671,
+        0.4101,
+        0.4507,
+        0.3394,
+        0.2673
+      ],
+      "rmsle_media": 0.3669,
+      "mejora_vs_lgbm": 0.0062,
+      "folds_peor_vs_lgbm": 1,
+      "cumple_regla": true
+    }
+  },
+  "bootstrap": {
+    "replicas": 2000,
+    "semilla": 42,
+    "unidad": "dia",
+    "estadistico": "diferencia de RMSLE global (primero - segundo)",
+    "resultados": {
+      "A - lgbm": {
+        "dif": -0.0048,
+        "ic95": [
+          -0.0068,
+          -0.0027
+        ]
+      },
+      "A - lgbm_semillas": {
+        "dif": 0.0,
+        "ic95": [
+          0.0,
+          0.0
+        ]
+      },
+      "B - lgbm": {
+        "dif": -0.0186,
+        "ic95": [
+          -0.0312,
+          -0.0058
+        ]
+      },
+      "B - lgbm_semillas": {
+        "dif": -0.0138,
+        "ic95": [
+          -0.0262,
+          -0.0018
+        ]
+      },
+      "C - lgbm": {
+        "dif": -0.0261,
+        "ic95": [
+          -0.0358,
+          -0.0172
+        ]
+      },
+      "C - lgbm_semillas": {
+        "dif": -0.0214,
+        "ic95": [
+          -0.0309,
+          -0.0128
+        ]
+      },
+      "D - lgbm": {
+        "dif": -0.0266,
+        "ic95": [
+          -0.036,
+          -0.0178
+        ]
+      },
+      "D - lgbm_semillas": {
+        "dif": -0.0218,
+        "ic95": [
+          -0.031,
+          -0.0137
+        ]
+      },
+      "E - lgbm": {
+        "dif": -0.0044,
+        "ic95": [
+          -0.0114,
+          0.0024
+        ]
+      },
+      "E - lgbm_semillas": {
+        "dif": 0.0004,
+        "ic95": [
+          -0.0067,
+          0.0072
+        ]
+      },
+      "C - B": {
+        "dif": -0.0076,
+        "ic95": [
+          -0.0138,
+          -0.0011
+        ]
+      },
+      "D - C": {
+        "dif": -0.0005,
+        "ic95": [
+          -0.0018,
+          0.0008
+        ]
+      },
+      "C - E": {
+        "dif": -0.0217,
+        "ic95": [
+          -0.0301,
+          -0.0129
+        ]
+      },
+      "lgbm_semillas - lgbm": {
+        "dif": -0.0048,
+        "ic95": [
+          -0.0068,
+          -0.0027
+        ]
+      },
+      "E - A": {
+        "dif": 0.0004,
+        "ic95": [
+          -0.0067,
+          0.0072
+        ]
+      },
+      "C - A": {
+        "dif": -0.0214,
+        "ic95": [
+          -0.0309,
+          -0.0128
+        ]
+      }
+    }
+  },
+  "criterio": {
+    "literal": "mas simple entre los que cumplen la regla frente a lgbm y cuyo IC95 frente a su alternativa mas simple excluye el 0 a favor",
+    "escalonada": "partir de A y subir a un candidato mas complejo solo si cumple la regla y su IC95 frente al elegido hasta ese momento excluye el 0 a favor",
+    "resultado_literal": "A",
+    "resultado_escalonado": "C"
+  },
+  "elegido": {
+    "candidato": "C",
+    "modelo_oof": "ensamble",
+    "componentes": [
+      "lgbm_semillas",
+      "chronos2",
+      "tcn"
+    ],
+    "tipo_pesos": "iguales",
+    "pesos": {
+      "lgbm_semillas": 0.3333,
+      "chronos2": 0.3333,
+      "tcn": 0.3333
+    }
+  },
+  "pesos_anidados_D": {
+    "1": {
+      "lgbm_semillas": 0.3333,
+      "chronos2": 0.3333,
+      "tcn": 0.3333
+    },
+    "2": {
+      "lgbm_semillas": 0.3612,
+      "chronos2": 0.2801,
+      "tcn": 0.3587
+    },
+    "3": {
+      "lgbm_semillas": 0.3567,
+      "chronos2": 0.3033,
+      "tcn": 0.34
+    },
+    "4": {
+      "lgbm_semillas": 0.486,
+      "chronos2": 0.3592,
+      "tcn": 0.1549
+    },
+    "5": {
+      "lgbm_semillas": 0.5655,
+      "chronos2": 0.3124,
+      "tcn": 0.1221
+    }
+  },
+  "pesos_5_folds_ilustrativos_D": {
+    "lgbm_semillas": 0.564,
+    "chronos2": 0.2883,
+    "tcn": 0.1477
+  },
+  "costo_produccion": {
+    "dia_ejemplo": "2012-03-15",
+    "cpu": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+    "nucleos_logicos": 32,
+    "torch": "2.15.0+cpu",
+    "por_hilos": {
+      "2": {
+        "lgbm": {
+          "tamano_mb_por_modelo": 1.59,
+          "latencia_dia_por_modelo": {
+            "mediana_ms": 13.23,
+            "maximo_ms": 17.17,
+            "n": 30
+          }
+        },
+        "tcn": {
+          "parametros": 50841,
+          "tamano_mb_por_red": 0.22,
+          "latencia_dia_por_red": {
+            "mediana_ms": 1.43,
+            "maximo_ms": 1.54,
+            "n": 50
+          },
+          "preparar_dia_ms": 2.07
+        },
+        "chronos2": {
+          "parametros": 119477664,
+          "pesos_memoria_mb": 477.9,
+          "carga_s": 1.0,
+          "latencia_dia": {
+            "mediana_ms": 697.73,
+            "maximo_ms": 760.01,
+            "n": 8
+          }
+        }
+      },
+      "8": {
+        "lgbm": {
+          "tamano_mb_por_modelo": 1.59,
+          "latencia_dia_por_modelo": {
+            "mediana_ms": 15.33,
+            "maximo_ms": 16.29,
+            "n": 30
+          }
+        },
+        "tcn": {
+          "parametros": 50841,
+          "tamano_mb_por_red": 0.22,
+          "latencia_dia_por_red": {
+            "mediana_ms": 1.48,
+            "maximo_ms": 1.94,
+            "n": 50
+          },
+          "preparar_dia_ms": 2.88
+        },
+        "chronos2": {
+          "parametros": 119477664,
+          "pesos_memoria_mb": 477.9,
+          "carga_s": 1.0,
+          "latencia_dia": {
+            "mediana_ms": 358.34,
+            "maximo_ms": 537.57,
+            "n": 8
+          }
+        }
+      }
+    },
+    "rss_mb_al_final": 537
+  }
+}
