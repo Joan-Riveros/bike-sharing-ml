@@ -332,7 +332,7 @@ Actualizar esta tabla al tomar y al terminar cada tarea (estado: pendiente, en c
 | S7-T3 | hecho | agente | `parte2/S7-T3-monitoreo` | Ficha 33. Alarma de error RMSLE > 0.475 durante 3 días; PSI solo informativo (> 0.60). Reentrenar cada mes: −1.0 %. Sandy no dispara la alarma |
 | S7-T4 | hecho | agente | `parte2/S7-T4-simulador` | Simulador con `src/clima.py`, feriados 2013, banda por horizonte desde cualquier día (`error_horizonte_todos.csv`). Pendiente S8: banda asimétrica (sesgo −11 %) |
 | S7-T5 | pendiente | | | Extra |
-| S8-T1 | pendiente | | | |
+| S8-T1 | hecho | PO | `parte2/S8-T1-congelar` | Ficha 34. Evaluación: C = lgbm_semillas + chronos2 + tcn (0.3482). Producción: LightGBM |
 | S8-T2 | pendiente | | | |
 | S8-T3 | pendiente | | | |
 | S8-T4 | pendiente | | | |

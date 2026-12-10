@@ -719,3 +719,26 @@ Decisiones de diseño para revisar (no se tocaron `decisiones.md` ni el plan):
    `pronosticar_semana`, `datos_dia` y `ultimo_historial`.
 
 Revisión del PO: se aceptan las decisiones; la banda simétrica se cambia por una asimétrica con cuantiles del error firmado en S8-T4.
+
+## Ficha 34 — Candidato congelado para la evaluación final (S8-T1)
+```text
+Tema:            Congelar, solo con validación, el modelo que se evaluará una única vez en el test (S8-T2) y el modelo de producción de la app
+Responsable:     Joan (decisión aprobada por el equipo; redactada por el PO)
+Fecha:           2026-12-09, antes de cualquier métrica agregada del test de la Parte II
+Por qué:         Plan Parte II S8-T1: después de esta ficha el candidato no cambia, para que la cifra de test sea honesta.
+Evidencia (validación, OOF de get_cv(gap=24), 5 folds, 7 300 filas):
+                 lgbm (Parte I)                  0.3732 ± 0.0566                         run 8337348ebdc8416a8ad6ba24d5258ab0
+                 lgbm_semillas (ficha 25)        0.3684 ± 0.0564  0 folds peor, cumple
+                 lgbm + chronos2 (ficha 29/30)   0.3565           2 folds peor, no cumple
+                 C = lgbm_semillas + chronos2 + tcn, pesos iguales en log (ficha 30)
+                                                 0.3482 ± 0.0445  1 fold peor (f4), cumple; IC95 vs lgbm [−0.0358, −0.0172], vs lgbm_semillas [−0.0309, −0.0128], vs B [−0.0138, −0.0011]
+                                                 run f7d2e10589f642a698e5613748077e51
+                 Descartados como modelo propio: GRU (ficha 27), TCN sola (28), Chronos-2 solo (29), pesos anidados (30, sin ganancia e inestables), análogos (32).
+Decisión:        1) CANDIDATO DE EVALUACIÓN = C (lgbm_semillas + chronos2 + tcn, pesos iguales 1/3 en escala log, componentes entrenados con train hasta 2012-06-30: models/lgbm_semillas.joblib, models/dl/tcn.pt, amazon/chronos-2 sin reentrenar; respaldo lgbm_sin_lags por hora).
+                    En S8-T2 se evalúa una sola vez en el test (jul-dic 2012) frente al LightGBM de la Parte I (0.3505) con las mismas métricas y análisis de errores; como referencias secundarias, en la misma pasada, lgbm_semillas y lgbm.
+                 2) MODELO DE PRODUCCIÓN (app, simulador 2013, monitoreo) = LightGBM (models/prod/lgbm.joblib, run 86030eea91d84cc68e1466e39661077f), con respaldo lgbm_sin_lags de producción.
+                    Razones: Chronos-2 necesita el contexto de demanda y clima del dataset y no puede pronosticar 2013; el ensamble pide torch, chronos-forecasting, ~0.5 GB de pesos y ~1 GB de RAM, que no caben en el plan gratuito de Render (512 MB); y la diferencia frente a LightGBM en producción no se puede verificar sin datos posteriores a 2012.
+                    En S8-T3 se puede reentrenar lgbm_semillas hasta 2012-12-31 como mejora menor de producción solo si no cambia el contrato de servicio; no cambia el candidato de evaluación.
+Reglas:          No se agregan componentes, pesos ni ajustes después de esta ficha. Si el test sale peor que la Parte I, se reporta tal cual; no se vuelve a elegir mirando el test.
+Riesgos:         La cifra 0.3482 es algo optimista (los folds se usaron muchas veces para elegir) y el test cubre otra estación (jul-dic) con el salto de demanda de 2012; el clima observado se usa como pronóstico, lo que favorece a Chronos-2.
+```
