@@ -10,9 +10,12 @@ from src.rag import asistente, buscar, corpus
 
 @pytest.fixture(autouse=True)
 def _sin_clave_ni_estado(monkeypatch):
-    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    for v in ("ANTHROPIC_API_KEY", "ASISTENTE_PROVEEDOR", "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN",
+              "AWS_BEARER_TOKEN_BEDROCK", "AWS_REGION", "BEDROCK_MODELO"):
+        monkeypatch.delenv(v, raising=False)
     monkeypatch.setattr(asistente, "LIMITADOR", asistente.Limitador())
     monkeypatch.setattr(asistente, "_cliente", None)
+    monkeypatch.setattr(asistente, "_cliente_proveedor", None)
 
 
 def _falso(respuesta=None, error=None, parada="end_turn", espiar=None):
@@ -126,6 +129,107 @@ def test_limites_de_sesion_y_de_tasa(monkeypatch):
     assert asistente.responder("¿Cómo funciona el monitoreo?", sesion="s", limitador=lim2)["modo"] == "claude"
     r = asistente.responder("¿Cómo funciona el monitoreo?", sesion="s", limitador=lim2)
     assert r["modo"] == "solo_busqueda" and "límite" in r["respuesta"]
+
+
+def _aws(monkeypatch, cliente=None, **extra):
+    """Credenciales AWS simuladas; el constructor de AnthropicBedrockMantle devuelve ``cliente`` y guarda sus argumentos."""
+    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "AKIAPRUEBA")
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "secreto-de-prueba")
+    for k, v in extra.items():
+        monkeypatch.setenv(k, v)
+    args = {}
+
+    def constructor(**kw):
+        args.update(kw)
+        return cliente or _falso()
+    monkeypatch.setattr(anthropic, "AnthropicBedrockMantle", constructor)
+    return args
+
+
+@pytest.mark.parametrize("entorno,esperado", [
+    ({}, None),
+    ({"ANTHROPIC_API_KEY": "k"}, "anthropic"),
+    ({"AWS_ACCESS_KEY_ID": "a", "AWS_SECRET_ACCESS_KEY": "b"}, "bedrock"),
+    ({"AWS_ACCESS_KEY_ID": "a"}, None),                                                   # par incompleto
+    ({"AWS_BEARER_TOKEN_BEDROCK": "t"}, "bedrock"),
+    ({"ANTHROPIC_API_KEY": "k", "AWS_ACCESS_KEY_ID": "a", "AWS_SECRET_ACCESS_KEY": "b"}, "anthropic"),   # prioridad
+    ({"ASISTENTE_PROVEEDOR": "bedrock", "ANTHROPIC_API_KEY": "k", "AWS_ACCESS_KEY_ID": "a", "AWS_SECRET_ACCESS_KEY": "b"}, "bedrock"),
+    ({"ASISTENTE_PROVEEDOR": "anthropic", "AWS_ACCESS_KEY_ID": "a", "AWS_SECRET_ACCESS_KEY": "b"}, None),   # elegido sin su clave
+    ({"ASISTENTE_PROVEEDOR": "ninguno", "ANTHROPIC_API_KEY": "k"}, None),
+    ({"ASISTENTE_PROVEEDOR": "otro", "ANTHROPIC_API_KEY": "k"}, "anthropic"),              # valor desconocido: automático
+])
+def test_seleccion_de_proveedor(monkeypatch, entorno, esperado):
+    for k, v in entorno.items():
+        monkeypatch.setenv(k, v)
+    assert asistente.proveedor_activo() == esperado
+
+
+def test_bedrock_modo_claude_con_modelo_region_y_llamada_por_defecto(monkeypatch):
+    visto = {}
+    args = _aws(monkeypatch, _falso(espiar=visto))
+    r = asistente.responder("¿Por qué el ensamble no está en producción?")
+    assert r["modo"] == "claude" and r["proveedor"] == "bedrock" and r["respuesta"] == "Respuesta de prueba [Ficha 34]."
+    assert visto["model"] == "anthropic.claude-haiku-5-5" and visto["max_tokens"] == 1024 and visto["output_config"] == {"effort": "low"}
+    assert not {"temperature", "top_p", "top_k", "thinking"} & set(visto) and visto["system"][0]["cache_control"] == {"type": "ephemeral"}
+    assert args["aws_region"] == "us-east-1" and args["aws_access_key"] == "AKIAPRUEBA" and "api_key" not in args
+
+
+def test_bedrock_modelo_y_region_configurables_y_bearer_token(monkeypatch):
+    visto = {}
+    args = _aws(monkeypatch, _falso(espiar=visto), BEDROCK_MODELO="global.anthropic.claude-haiku-5-5", AWS_REGION="us-west-2")
+    assert asistente.responder("¿Cómo funciona el monitoreo?")["proveedor"] == "bedrock"
+    assert visto["model"] == "global.anthropic.claude-haiku-5-5" and args["aws_region"] == "us-west-2"
+    # solo con el bearer token (sin par de claves) el SDK recibe api_key
+    monkeypatch.delenv("AWS_ACCESS_KEY_ID")
+    monkeypatch.delenv("AWS_SECRET_ACCESS_KEY")
+    monkeypatch.setenv("AWS_BEARER_TOKEN_BEDROCK", "token-de-prueba")
+    monkeypatch.setattr(asistente, "_cliente", None)
+    args.clear()
+    assert asistente.responder("¿Cómo funciona el monitoreo?")["modo"] == "claude"
+    assert args["api_key"] == "token-de-prueba" and "aws_access_key" not in args
+
+
+def test_anthropic_sigue_igual_y_no_toca_bedrock(monkeypatch):
+    visto = {}
+    monkeypatch.setattr(anthropic, "AnthropicBedrockMantle", lambda **kw: pytest.fail("no debe crear el cliente de Bedrock"))
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "clave-de-prueba")
+    monkeypatch.setattr(anthropic, "Anthropic", lambda **kw: _falso(espiar=visto))
+    r = asistente.responder("¿Cómo funciona el monitoreo?")
+    assert r["modo"] == "claude" and r["proveedor"] == "anthropic" and visto["model"] == "claude-haiku-5-5"
+
+
+@pytest.mark.parametrize("error", [
+    RuntimeError("Could not resolve AWS credentials from session"),
+    ValueError("`aws_access_key` was provided without `aws_secret_key`."),
+    type("NoCredentialsError", (Exception,), {"__module__": "botocore.exceptions"})("Unable to locate credentials"),
+    anthropic.PermissionDeniedError("x", response=_resp_http(403), body=None),
+    anthropic.AuthenticationError("x", response=_resp_http(401), body=None),
+])
+def test_bedrock_error_de_credenciales_cae_a_solo_busqueda(monkeypatch, error):
+    _aws(monkeypatch, _falso(error=error))
+    r = asistente.responder("¿Cómo funciona el monitoreo?")
+    assert r["modo"] == "solo_busqueda" and r["proveedor"] == "bedrock" and r["fragmentos"]
+    assert "las credenciales de AWS no son válidas o no tienen permiso bedrock:InvokeModel" in r["respuesta"]
+
+
+def test_bedrock_error_al_crear_el_cliente_y_pista_del_perfil_de_inferencia(monkeypatch):
+    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "a")
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "b")
+    monkeypatch.setattr(anthropic, "AnthropicBedrockMantle", lambda **kw: (_ for _ in ()).throw(ModuleNotFoundError("boto3")))
+    r = asistente.responder("¿Cómo funciona el monitoreo?")
+    assert r["modo"] == "solo_busqueda" and "ModuleNotFoundError" in r["respuesta"]
+    monkeypatch.setattr(asistente, "_cliente", None)
+    _aws(monkeypatch, _falso(error=anthropic.BadRequestError("x", response=_resp_http(400), body=None)))
+    r = asistente.responder("¿Cómo funciona el monitoreo?")
+    assert r["modo"] == "solo_busqueda" and "error (400)" in r["respuesta"] and "us.anthropic.claude-haiku-5-5" in r["respuesta"]
+
+
+def test_sin_variables_no_hay_proveedor_y_el_indicador_de_la_pestana_nombra_el_proveedor():
+    from app.pestanas import asistente as pestana
+    r = asistente.responder("¿Cómo funciona el monitoreo?")
+    assert r["modo"] == "solo_busqueda" and r["proveedor"] is None and "Amazon Bedrock" in r["respuesta"]
+    assert "(Amazon Bedrock)" in pestana.texto_modo("claude", "bedrock") and "(API de Anthropic)" in pestana.texto_modo("claude", "anthropic")
+    assert "solo búsqueda" in pestana.texto_modo("solo_busqueda", None)
 
 
 def test_la_app_se_construye_con_la_pestana_asistente():

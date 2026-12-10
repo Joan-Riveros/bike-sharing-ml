@@ -50,6 +50,69 @@ redacte la respuesta a partir de los fragmentos encontrados, haga lo siguiente. 
 4. Compruebe en la pestaña «Asistente» que el indicador diga «con Claude Haiku 5.5». Si dice «solo búsqueda» con el aviso de que la
    clave no es válida, vuelva a crearla; si dice que no hay clave, revise el nombre de la variable.
 
+## Asistente con Amazon Bedrock
+
+Alternativa a la API directa de Anthropic: la misma redacción con **Claude Haiku 5.5**, pero facturada con sus créditos de AWS. El
+asistente elige el proveedor así: `ASISTENTE_PROVEEDOR` (`anthropic`, `bedrock` o `ninguno`) si existe; si no, `anthropic` cuando hay
+`ANTHROPIC_API_KEY`; si no, `bedrock` cuando hay `AWS_ACCESS_KEY_ID` y `AWS_SECRET_ACCESS_KEY`; si no, «solo búsqueda». Para usar solo
+Bedrock, no defina `ANTHROPIC_API_KEY`. El cliente es `AnthropicBedrockMantle` del SDK (`anthropic/lib/bedrock/_mantle.py`), que firma las
+peticiones con SigV4 contra `https://bedrock-mantle.<región>.api.aws/anthropic`.
+
+1. **Usuario IAM solo para la demo.** En la consola de AWS: *IAM > Users > Create user*, sin marcar «Provide user access to the AWS
+   Management Console» (sin acceso a la consola). No le asigne políticas administradas. En *Permissions > Add permissions > Create
+   inline policy > JSON* pegue una política de mínimo privilegio como esta (región `us-east-1`; cambie `ACCOUNT_ID` por su número de
+   cuenta de 12 dígitos):
+
+   ```json
+   {
+     "Version": "2012-10-17",
+     "Statement": [
+       {
+         "Sid": "InvocarHaiku55",
+         "Effect": "Allow",
+         "Action": ["bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream"],
+         "Resource": [
+           "arn:aws:bedrock:us-east-1::foundation-model/anthropic.claude-haiku-5-5",
+           "arn:aws:bedrock:us-east-1:ACCOUNT_ID:inference-profile/us.anthropic.claude-haiku-5-5",
+           "arn:aws:bedrock:us-east-1:ACCOUNT_ID:inference-profile/global.anthropic.claude-haiku-5-5",
+           "arn:aws:bedrock:*::foundation-model/anthropic.claude-haiku-5-5"
+         ]
+       },
+       {
+         "Sid": "InvocarPorMantle",
+         "Effect": "Allow",
+         "Action": "bedrock-mantle:CreateInference",
+         "Resource": "*"
+       }
+     ]
+   }
+   ```
+
+   El comodín de región (`arn:aws:bedrock:*::foundation-model/...`, último recurso del primer bloque) cubre el modelo base en las regiones a las que un perfil de inferencia
+   entre regiones (Geo o Global) puede enrutar la petición. **Importante:** el SDK no usa la acción clásica `bedrock:InvokeModel`
+   sino el servicio `bedrock-mantle` (el código firma con `service_name="bedrock-mantle"`, en `_mantle.py`). El código del paquete no
+   dice qué acción IAM exige ese servicio; `bedrock-mantle:CreateInference` es la que se espera para el endpoint Mantle, pero
+   **no está verificada** (no se llamó a AWS). Por eso la política incluye ambos bloques. Si la primera pregunta devuelve «las credenciales
+   de AWS no son válidas o no tienen permiso», mire en CloudTrail el evento `AccessDenied` (dice la acción y el recurso exactos) y
+   ajuste la acción o amplíe el recurso (por ejemplo `"Resource": "*"` solo durante la prueba y luego vuelva a restringir).
+2. **Clave de acceso.** En el usuario: *Security credentials > Create access key > Application running outside AWS*. Copie el
+   *Access key ID* y el *Secret access key* (el secreto se muestra una sola vez).
+3. **Pegarla en Render.** En el servicio, *Environment*, agregue `AWS_ACCESS_KEY_ID` y `AWS_SECRET_ACCESS_KEY` (con el Blueprint,
+   Render las pide al aplicar porque están declaradas sin valor, `sync: false`). `AWS_REGION` (`us-east-1`) y `BEDROCK_MODELO`
+   (`anthropic.claude-haiku-5-5`) ya vienen en `render.yaml`. Guarde y reinicie. Si Bedrock responde que el modelo necesita un
+   perfil de inferencia, cambie `BEDROCK_MODELO` a `us.anthropic.claude-haiku-5-5` o a `global.anthropic.claude-haiku-5-5`.
+   Alternativa: una clave de API de Bedrock en `AWS_BEARER_TOKEN_BEDROCK` (la acepta el SDK) en lugar de las dos variables de IAM.
+   No escriba ninguna de estas claves en el repositorio, en `render.yaml` ni en el chat.
+4. **Alerta de gasto.** En *Billing and Cost Management > Budgets > Create budget > Cost budget*, monto de 2 USD al mes, con alerta por
+   correo al 80 % y al 100 %. Un presupuesto avisa, no corta el gasto: la protección que sí limita son las 20 preguntas por sesión y
+   10 por minuto de la app.
+5. **Créditos.** Revise en *Billing > Credits* que sus créditos de AWS cubran Amazon Bedrock y los modelos de Anthropic (algunos
+   créditos promocionales excluyen productos de terceros del Marketplace). Si no los cubren, el cobro irá a su tarjeta.
+6. **Después de la defensa**, desactive o borre la clave de acceso (*Security credentials > Actions > Deactivate / Delete*) y, si ya
+   no lo necesita, el usuario IAM; luego borre las variables en Render.
+7. **Compruebe** en la pestaña «Asistente» que el indicador diga «con Claude Haiku 5.5 (Amazon Bedrock)». Si dice «solo búsqueda», el
+   aviso indica la causa (credenciales o permiso, modelo o error de la API).
+
 ## Crear el servicio
 
 ### Opción A: desde el Blueprint (recomendada)

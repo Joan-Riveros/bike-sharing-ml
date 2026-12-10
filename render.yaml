@@ -15,6 +15,14 @@ services:
         sync: false
       - key: ANTHROPIC_API_KEY               # clave de la Consola de Claude para el asistente; opcional: sin ella el asistente solo busca. Nunca aqui
         sync: false
+      - key: AWS_ACCESS_KEY_ID               # asistente con Amazon Bedrock (alternativa a ANTHROPIC_API_KEY); clave de un usuario IAM solo para la demo. Nunca aqui
+        sync: false
+      - key: AWS_SECRET_ACCESS_KEY           # par de la clave anterior; se escribe en el panel de Render. Nunca aqui
+        sync: false
+      - key: AWS_REGION
+        value: us-east-1
+      - key: BEDROCK_MODELO                  # si Bedrock pide un perfil de inferencia: us.anthropic.claude-haiku-5-5 o global.anthropic.claude-haiku-5-5
+        value: anthropic.claude-haiku-5-5
       - key: GRADIO_ANALYTICS_ENABLED
         value: "False"
       - key: MALLOC_ARENA_MAX                # menos memoria residente en Linux (el plan free tiene 512 MB)
