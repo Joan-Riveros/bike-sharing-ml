@@ -9,8 +9,15 @@ Reutiliza ``src/predict.py`` (validación de entrada, construcción de features 
     out = pred.predecir_dia("2012-09-12", d["pronostico"], d["historial"], d["feriado"])
 
 Salida de ``predecir_dia``: DataFrame indexado por ``fecha_hora`` con ``hr``, ``prediccion`` (bicicletas, >= 0),
-``lags_faltantes`` y ``respaldo`` (bool; por ahora siempre ``False``, lo usará el respaldo de días análogos).
+``lags_faltantes`` y ``respaldo`` (bool: ``True`` en las horas que no tenían ningún lag y se predijeron con
+``lgbm_sin_lags``; ver ``PredictorConRespaldo``).
+
+Predictores registrados (``src/predictores.py``, S6-T7b): ``lgbm_semillas``, ``lgbm_sin_lags``, ``gru``, ``tcn``, ``chronos2`` y
+``ensamble`` (uso «evaluacion»; ``lgbm_sin_lags`` también «produccion»). Se cargan de forma perezosa: torch y Chronos-2 solo se
+importan al pedir esos predictores, y si faltan sus pesos el predictor no aparece en ``predictores_disponibles`` y
+``motivos_no_disponibles`` dice por qué.
 """
+import warnings
 from functools import lru_cache
 
 import joblib
@@ -39,38 +46,102 @@ class Predictor:
         raise NotImplementedError
 
 
-class PredictorLGBM(Predictor):
+def lags_faltantes(fecha, historial_cnt: pd.Series) -> np.ndarray:
+    """Cuántos de los lags del modelo final (24, 168, 336 h) faltan en cada una de las 24 horas de ``fecha`` (array de 24 enteros)."""
+    horas = pd.Timestamp(fecha).normalize() + pd.to_timedelta(np.arange(24), unit="h")
+    h = historial_cnt[~historial_cnt.index.duplicated()]
+    return sum(h.reindex(horas - pd.Timedelta(hours=lag)).isna().to_numpy().astype(int) for lag in CONFIG["modelo_final"]["horas_lags"])
+
+
+class PredictorConRespaldo(Predictor):
+    """Predictor que depende de los lags: donde a una hora le faltan TODOS (24, 168 y 336 h) usa ``lgbm_sin_lags``.
+
+    Las subclases implementan ``_base`` (24 filas con ``hr``, ``prediccion`` y ``lags_faltantes``); ``predecir_dia`` agrega la
+    columna ``respaldo`` y sustituye esas horas por la predicción del LightGBM sin lags (plan Parte II, §3.2). Si todas las
+    horas están sin lags ni siquiera se llama a ``_base``. Si no existe el modelo ``lgbm_sin_lags`` del mismo uso, no hay
+    respaldo y el predictor se comporta como antes (``respaldo`` siempre ``False``).
+    """
+
+    def _base(self, fecha, pronostico: pd.DataFrame, historial_cnt: pd.Series, feriado: bool) -> pd.DataFrame:
+        raise NotImplementedError
+
+    def predecir_dia(self, fecha, pronostico, historial_cnt, feriado: bool = False) -> pd.DataFrame:
+        resp = _predictor_respaldo(self.uso)
+        faltan = lags_faltantes(fecha, historial_cnt) if resp is not None and isinstance(historial_cnt.index, pd.DatetimeIndex) else None
+        sin_todo = np.zeros(24, bool) if faltan is None else faltan >= len(CONFIG["modelo_final"]["horas_lags"])
+        if sin_todo.all():
+            out = resp._base(fecha, pronostico, historial_cnt, feriado)
+            out["lags_faltantes"] = faltan
+            out["respaldo"] = True
+            return out
+        with warnings.catch_warnings():
+            if sin_todo.any():  # el aviso de «horas sin ningún lag» de predict.py ya lo resuelve el respaldo
+                warnings.filterwarnings("ignore", message=".*sin ningún lag.*", category=UserWarning)
+            out = self._base(fecha, pronostico, historial_cnt, feriado)
+        out["respaldo"] = False
+        if sin_todo.any():
+            alt = resp._base(fecha, pronostico, historial_cnt, feriado)
+            out.loc[sin_todo, "prediccion"] = alt["prediccion"].to_numpy()[sin_todo]
+            out.loc[sin_todo, "respaldo"] = True
+        return out
+
+
+class PredictorLGBM(PredictorConRespaldo):
     """LightGBM con lags 24/168/336: envuelve el paquete joblib y delega en ``src/predict.py``."""
     nombre = "lgbm"
 
     def __init__(self, paquete: dict, uso: str):
         self.paquete, self.uso = paquete, uso
 
-    def predecir_dia(self, fecha, pronostico, historial_cnt, feriado: bool = False) -> pd.DataFrame:
+    def _base(self, fecha, pronostico, historial_cnt, feriado: bool = False) -> pd.DataFrame:
         out = predict.predecir_dia(fecha, pronostico, historial_cnt, feriado, modelo=self.paquete)
         out.insert(0, "hr", out.index.hour)
-        out["respaldo"] = False
         return out
 
 
 _CLASES = {"lgbm": PredictorLGBM}
 _FABRICAS = {}  # punto de extensión: nombre -> función ``fabrica(uso) -> Predictor`` (ensamble, redes, análogos...)
+_DISPONIBLE = {}  # nombre -> ``f(uso) -> (bool, motivo)``: sin pesos, el predictor no se ofrece (ver ``registrar_predictor``)
+_OCULTOS = set()  # predictores que ``cargar_predictor`` entrega pero ``predictores_disponibles`` no lista (p. ej. el respaldo)
 
 
-def registrar_predictor(nombre: str, fabrica) -> None:
+def registrar_predictor(nombre: str, fabrica, disponible=None, publico: bool = True) -> None:
     """Registra un predictor nuevo por nombre. ``fabrica(uso)`` recibe «evaluacion» o «produccion» y devuelve un ``Predictor``.
 
     Con eso ``cargar_predictor(nombre, uso)`` lo entrega (con caché) y las pestañas de la app que listan
     ``predictores_disponibles()`` lo ofrecen sin más cambios. No puede pisar a ``lgbm``.
+    ``disponible(uso) -> (bool, motivo)`` (opcional) dice, sin cargar nada pesado, si el predictor puede construirse
+    (pesos presentes, librería instalada); si dice que no, no se lista y ``cargar_predictor`` explica por qué.
+    ``publico=False`` lo deja fuera de ``predictores_disponibles`` (sigue accesible por nombre).
     """
     if nombre in _CLASES or nombre in _FABRICAS:
         raise ValueError(f"Ya existe un predictor llamado {nombre!r}")
     _FABRICAS[nombre] = fabrica
+    if disponible is not None:
+        _DISPONIBLE[nombre] = disponible
+    if not publico:
+        _OCULTOS.add(nombre)
 
 
-def predictores_disponibles() -> list:
-    """Nombres de los predictores que ``cargar_predictor`` sabe construir (el LightGBM más los registrados)."""
-    return sorted(set(_CLASES) | set(_FABRICAS))
+def _estado(nombre: str, uso: str) -> tuple:
+    return _DISPONIBLE[nombre](uso) if nombre in _DISPONIBLE else (True, "")
+
+
+def predictores_disponibles(uso: str = "evaluacion") -> list:
+    """Nombres que ``cargar_predictor`` puede construir para ``uso``: el LightGBM más los registrados cuyos pesos existen (sin los ocultos)."""
+    return sorted(n for n in set(_CLASES) | set(_FABRICAS) if n not in _OCULTOS and _estado(n, uso)[0])
+
+
+def motivos_no_disponibles(uso: str = "evaluacion") -> dict:
+    """``{nombre: motivo}`` de los predictores registrados que no se pueden construir para ``uso`` (pesos o librería ausentes)."""
+    return {n: _estado(n, uso)[1] for n in sorted(_FABRICAS) if not _estado(n, uso)[0]}
+
+
+def _predictor_respaldo(uso: str):
+    """El ``lgbm_sin_lags`` de ``uso`` o ``None`` si no existe su modelo (entonces no hay respaldo)."""
+    if "lgbm_sin_lags" not in _FABRICAS or not _estado("lgbm_sin_lags", uso)[0]:
+        return None
+    return cargar_predictor("lgbm_sin_lags", uso)
 
 
 def cargar_predictor(nombre: str = "lgbm", uso: str = "evaluacion") -> Predictor:
@@ -83,6 +154,9 @@ def cargar_predictor(nombre: str = "lgbm", uso: str = "evaluacion") -> Predictor
     if uso not in USOS:
         raise ValueError(f"Uso desconocido: {uso!r}. Opciones: {USOS}")
     if nombre in _FABRICAS:
+        ok, motivo = _estado(nombre, uso)
+        if not ok:
+            raise FileNotFoundError(f"El predictor {nombre!r} no está disponible para el uso {uso!r}: {motivo}")
         if (nombre, uso) not in _PREDICTORES:
             _PREDICTORES[(nombre, uso)] = _FABRICAS[nombre](uso)
         return _PREDICTORES[(nombre, uso)]
@@ -155,3 +229,6 @@ def ultimo_historial(dias: int = 14) -> pd.Series:
     if dias < 1:
         raise ValueError("dias debe ser >= 1")
     return _datos()["cnt"].iloc[-24 * dias:].copy()
+
+
+import src.predictores  # noqa: E402,F401  (al final: ``predictores`` importa ``Predictor`` y ``registrar_predictor`` de este módulo y se registra solo)
