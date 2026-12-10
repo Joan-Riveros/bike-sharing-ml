@@ -335,6 +335,6 @@ Actualizar esta tabla al tomar y al terminar cada tarea (estado: pendiente, en c
 | S8-T1 | hecho | PO | `parte2/S8-T1-congelar` | Ficha 34. Evaluación: C = lgbm_semillas + chronos2 + tcn (0.3482). Producción: LightGBM |
 | S8-T2 | hecho | agente | `parte2/S8-T2-test-final` | Ficha 35. Test una sola vez: C 0.3103 vs Parte I 0.3505 (IC95 de la diferencia [−0.050, −0.030]); lgbm_semillas 0.3468 |
 | S8-T3 | hecho | agente/usuario | `parte2/S8-T4-render` | Producción LightGBM (ficha 34); modelos publicados en el model repo de Hugging Face |
-| S8-T4 | en curso | agente/usuario | `parte2/S8-T4-render` | Render (Blueprint `render.yaml`), requisitos sin torch, banda asimétrica. URL: https://bike-sharing-demanda.onrender.com/ . Falta la verificación en vivo |
-| S8-T5 | pendiente | | | |
+| S8-T4 | hecho | agente/usuario | `parte2/S8-T4-render` | Render (Blueprint `render.yaml`), requisitos sin torch, banda asimétrica. URL: https://bike-sharing-demanda.onrender.com/ .Verificada en vivo |
+| S8-T5 | hecho | agente | `parte2/S8-T5-reproducibilidad` | Clon limpio: 260 pruebas, cifras de test y figura 16 reproducidas sin diferencias |
 | S8-T6 | hecho | agente | `parte2/S8-T6-informe` | Informe Parte II, 35 preguntas de defensa, guion de demo, README |
