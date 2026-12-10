@@ -89,7 +89,9 @@ def test_entradas_invalidas_se_rechazan(mod):
 
 def test_error_horizonte_todos_csv():
     e = simulador.cargar_error_todos()
-    assert len(e) == 7 and e["horizonte"].tolist() == list(range(1, 8)) and list(e.columns) == error_horizonte.COLUMNAS
+    assert len(e) == 7 and e["horizonte"].tolist() == list(range(1, 8)) and list(e.columns) == error_horizonte.COLUMNAS_TODOS
+    assert (e["err_firmado_p10"] < 0).all() and (e["err_firmado_p90"] > 0).all()           # S8-T4: banda asimétrica, el modelo se queda corto
+    assert (e["err_firmado_p90"] > -e["err_firmado_p10"]).all()
     assert (e["rmsle_p10"] <= e["rmsle_media"]).all() and (e["rmsle_media"] <= e["rmsle_p90"]).all()
     assert (e["err_total_media"] > 0).all()
     assert (e["n_semanas"] > 38).all()  # más ventanas que las 38 de solo lunes
@@ -103,3 +105,27 @@ def test_ventanas_de_todos_los_dias_no_tocan_el_test():
     assert len({d.dayofweek for d in inicios}) == 7 and len(inicios) > 200
     assert all(d + pd.Timedelta(days=6) <= error_horizonte.FECHA_LIMITE for d in inicios)
     assert X.index.max() < pd.Timestamp("2012-07-01")
+
+
+def test_resumir_firmado_calcula_percentiles_de_real_sobre_predicho():
+    dias = pd.DataFrame({"horizonte": 1, "rmsle": 0.3, "horas_registro": 24, "total_real": np.arange(1, 101) * 10.0, "total_pred": 100.0})
+    r = error_horizonte.resumir(dias, firmado=True)
+    esperado = pd.Series(np.arange(1, 101) * 10.0 / 100.0 - 1)
+    assert np.isclose(r["err_firmado_p10"].iloc[0], esperado.quantile(0.1)) and np.isclose(r["err_firmado_p90"].iloc[0], esperado.quantile(0.9))
+    assert list(error_horizonte.resumir(dias).columns) == error_horizonte.COLUMNAS  # sin firmado el esquema no cambia
+
+
+def test_banda_asimetrica_sintetica():
+    err = pd.DataFrame({"err_firmado_p10": [-0.05, -0.1], "err_firmado_p90": [0.4, 0.5]}, index=pd.Index([1, 2], name="horizonte"))
+    pred = pd.Series([100.0, 200.0, 50.0])
+    bajo, alto = simulador.banda(pred, pd.Series([1, 2, 1]), err)
+    assert np.allclose(bajo, [95.0, 180.0, 47.5]) and np.allclose(alto, [140.0, 300.0, 70.0])
+    assert ((bajo < pred) & (pred < alto)).all() and ((alto - pred) > (pred - bajo)).all()
+
+
+@pytest.mark.parametrize("n", [1, 7])
+def test_banda_del_simulador_es_asimetrica_hacia_arriba(n):
+    h = simulador.simular(simulador.leer_entradas(simulador.tabla_entrada(n)))["horas"]
+    h = h[h["prediccion"] > 0]
+    assert (h["bajo"] < h["prediccion"]).all() and (h["prediccion"] < h["alto"]).all()
+    assert ((h["alto"] - h["prediccion"]) > (h["prediccion"] - h["bajo"])).all()  # sesgo negativo: sube más de lo que baja

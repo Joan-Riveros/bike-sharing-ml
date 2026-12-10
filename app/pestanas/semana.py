@@ -148,6 +148,8 @@ def construir(demo=None) -> None:
         lunes = gr.Dropdown(OPCIONES_LUNES, value=LUNES_DEFECTO, label="Lunes de inicio (2012-07-02 a 2012-12-24)")
         predictor = gr.Dropdown(servicio.predictores_disponibles(), value=PREDICTOR_DEFECTO, label="Modelo")
         boton = gr.Button("Pronosticar la semana", variant="primary")
+    if comun.aviso_despliegue_ligero():
+        gr.Markdown(comun.aviso_despliegue_ligero())
     figura = gr.Plot(label="168 horas: predicción frente a real")
     resumen = gr.Markdown()
     tabla = gr.Dataframe(label="Por día", interactive=False)

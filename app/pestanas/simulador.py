@@ -4,7 +4,8 @@ Se simula que hoy es 31/12/2012 a las 23:59: el historial son los últimos 14 d�
 (01/01/2013) o 7 días (01/01 a 07/01/2013). El usuario ingresa por día la condición del clima, la temperatura mínima y
 máxima, la humedad y el viento; ``src/clima.py`` los convierte en 24 horas con la curva diurna típica del dataset. La semana
 se encadena con ``servicio.pronosticar_semana``. La banda sale de ``reports/app/error_horizonte_todos.csv`` (validación,
-semanas que empiezan en cualquier día; ``scripts/error_horizonte.py --todos``). Se compara con el mismo día de la semana de
+semanas que empiezan en cualquier día; ``scripts/error_horizonte.py --todos``) y es asimétrica (S8-T4): usa los percentiles 10 y 90 del
+error firmado del total diario, ``real/predicho - 1``, por día de horizonte. Se compara con el mismo día de la semana de
 2012 (52 semanas antes), que es real.
 """
 import warnings
@@ -29,9 +30,9 @@ OPCIONES_HORIZONTE = [("1 día (01/01/2013)", 1), ("7 días (01/01 a 07/01/2013)
 
 AVISO_FECHA = (f"**Estamos simulando que hoy es {HOY_SIMULADO} para tener datos en los cuales basarnos.** El historial son los últimos "
                "14 días reales del dataset y el clima que usted ingresa hace de pronóstico.")
-AVISO_BANDA = ("**Cómo leer la banda:** es el *error típico* del modelo en validación, por día de horizonte (media del error absoluto relativo "
-               "del total diario, con semanas que empiezan en cualquier día y fechas hasta 30/06/2012; no se usó el test). **No es un intervalo "
-               "exacto**: el real puede salir de la banda. En validación el modelo tendió a quedarse corto, así que lo real suele estar un poco por encima.")
+AVISO_BANDA = ("**Cómo leer la banda:** va del percentil 10 al percentil 90 del error firmado del total diario (real/predicho - 1) que tuvo el modelo en "
+               "validación, por día de horizonte (semanas que empiezan en cualquier día y fechas hasta 30/06/2012; no se usó el test). **No es un "
+               "intervalo exacto**: el real puede salir de la banda. El modelo tiende a quedarse corto, por eso la banda sube más de lo que baja.")
 AVISO_CADENA = ("Con 7 días, el lag de 24 h de los días 2 a 7 es la predicción del día anterior (no hay datos reales de 2013), por eso la banda se "
                 "ensancha con el horizonte.")
 AVISO_ANIO = ("El modelo de producción se entrenó con 2011 y 2012 (hasta el 31/12/2012). Para 2013 usa el nivel de 2012 como referencia, así que no "
@@ -51,6 +52,17 @@ def cargar_error_todos(ruta: Path = RUTA_ERROR) -> pd.DataFrame:
     if not Path(ruta).exists():
         raise FileNotFoundError(f"Falta {ruta}. Genérelo con `python scripts/error_horizonte.py --todos`.")
     return pd.read_csv(ruta)
+
+
+def banda(prediccion, dia_horizonte, err: pd.DataFrame) -> tuple:
+    """Banda asimétrica ``(bajo, alto)``: ``prediccion * (1 + p)`` con ``p`` = percentil 10 y 90 del error firmado ``real/predicho - 1``.
+
+    ``err`` es ``cargar_error_todos()`` indexado por ``horizonte``. El percentil 10 se limita a ``<= 0`` y el 90 a ``>= 0`` para que
+    la banda siempre contenga la predicción; ``bajo`` nunca es negativo.
+    """
+    p10 = dia_horizonte.map(err["err_firmado_p10"]).clip(upper=0).to_numpy()
+    p90 = dia_horizonte.map(err["err_firmado_p90"]).clip(lower=0).to_numpy()
+    return prediccion * (1 + p10).clip(min=0), prediccion * (1 + p90)
 
 
 @lru_cache(maxsize=1)
@@ -151,7 +163,7 @@ def simular(entradas: list, horas_avanzadas=None, dia_avanzado: int = 0, predict
         raise ValueError(f"Se pueden simular de 1 a {MAX_DIAS} días; llegaron {n}.")
     if dia_avanzado and not 1 <= dia_avanzado <= n:
         raise ValueError(f"El día {dia_avanzado} de la tabla avanzada está fuera del horizonte elegido ({n} día(s)).")
-    err = cargar_error_todos().set_index("horizonte")["err_total_media"]
+    err = cargar_error_todos().set_index("horizonte")
     cals = [clima.calendario(PRIMER_DIA + pd.Timedelta(days=k), e["feriado"]) for k, e in enumerate(entradas)]
     pron, avisos = [], []
     for k, e in enumerate(entradas):
@@ -169,8 +181,7 @@ def simular(entradas: list, horas_avanzadas=None, dia_avanzado: int = 0, predict
         out = servicio.pronosticar_semana(pred, PRIMER_DIA, pron, servicio.ultimo_historial(14), [c["feriado"] for c in cals])
     avisos += sorted({str(w.message) for w in capturadas if issubclass(w.category, UserWarning) and "yr = 1" not in str(w.message)})
     horas = out[["prediccion", "dia_horizonte"]].copy()
-    e_h = horas["dia_horizonte"].map(err).to_numpy()
-    horas["bajo"], horas["alto"] = horas["prediccion"] * (1 - e_h), horas["prediccion"] * (1 + e_h)
+    horas["bajo"], horas["alto"] = banda(horas["prediccion"], horas["dia_horizonte"], err)
     equiv = [fecha_equivalente_2012(PRIMER_DIA + pd.Timedelta(days=k)) for k in range(n)]
     reales = [servicio.datos_dia(f)["real"] for f in equiv]
     horas["real_2012"] = np.concatenate([r.to_numpy(dtype=float) for r in reales])
@@ -188,17 +199,17 @@ def simular(entradas: list, horas_avanzadas=None, dia_avanzado: int = 0, predict
     tabla = pd.DataFrame(filas)
     total = float(horas["prediccion"].sum())
     resumen = (f"- **Total predicho ({n} día{'s' if n > 1 else ''}):** {comun.miles(total)} bicicletas "
-               f"(banda típica: {comun.miles(horas['bajo'].sum())} a {comun.miles(horas['alto'].sum())})\n"
+               f"(banda p10-p90: {comun.miles(horas['bajo'].sum())} a {comun.miles(horas['alto'].sum())})\n"
                f"- **Mismos días de 2012 (real):** {comun.miles(tabla['Total real 2012'].sum())} bicicletas")
     return {"horas": horas, "tabla": tabla, "figura": figura_simulacion(horas, n), "resumen": resumen, "avisos": avisos}
 
 
 def figura_simulacion(horas: pd.DataFrame, n: int) -> Figure:
-    """Curva horaria predicha con la banda de error típico y, de referencia, el real del mismo día de la semana de 2012."""
+    """Curva horaria predicha con la banda de error (p10 a p90 de validación) y, de referencia, el real del mismo día de la semana de 2012."""
     fig = Figure(figsize=(10, 4.4), layout="constrained")
     ax = fig.subplots()
     x = np.arange(len(horas))
-    ax.fill_between(x, horas["bajo"].to_numpy(), horas["alto"].to_numpy(), color="#cfe0f3", alpha=0.8, label="Banda: error típico en validación")
+    ax.fill_between(x, horas["bajo"].to_numpy(), horas["alto"].to_numpy(), color="#cfe0f3", alpha=0.8, label="Banda: percentiles 10 a 90 del error en validación")
     ax.plot(x, horas["real_2012"].to_numpy(), color=comun.COLOR_REAL, linestyle="--", marker="o", markersize=2.5, linewidth=1.1, alpha=0.8,
             label="Mismo día de la semana de 2012 (real)")
     ax.plot(x, horas["prediccion"].to_numpy(), color=comun.COLOR_PRED, linewidth=2.2, label="Predicción (modelo de producción)")

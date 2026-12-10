@@ -19,6 +19,19 @@ AVISO_FIJO = ("**Antes de interpretar:** la demanda es el total de la ciudad (no
 
 NOMBRES_CLIMA = {1: "Despejado o pocas nubes", 2: "Nublado o con niebla", 3: "Lluvia o nieve ligera", 4: "Lluvia fuerte o tormenta"}
 
+AVISO_DESPLIEGUE_LIGERO = ("**Despliegue gratuito:** en el despliegue gratuito solo está LightGBM; el ensamble se evaluó en el informe (test 0.3103).")
+
+# Predictores de evaluación que necesitan torch (o Chronos-2) y que el despliegue ligero (Render, sin torch) no trae.
+_PREDICTORES_PESADOS = ("gru", "tcn", "chronos2", "ensamble")
+
+
+def aviso_despliegue_ligero() -> str:
+    """``AVISO_DESPLIEGUE_LIGERO`` si en este entorno falta alguno de GRU, TCN, Chronos-2 o el ensamble; cadena vacía si están todos."""
+    from src import servicio  # import local: comun también lo usan funciones puras que no necesitan el servicio
+    motivos = servicio.motivos_no_disponibles("evaluacion")
+    return AVISO_DESPLIEGUE_LIGERO if any(n in motivos for n in _PREDICTORES_PESADOS) else ""
+
+
 COLOR_PRED, COLOR_MOD, COLOR_REAL = "#1f5fa8", "#d95f02", "#8a8a8a"
 
 

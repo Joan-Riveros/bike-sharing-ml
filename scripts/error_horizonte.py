@@ -18,7 +18,9 @@ Salida: ``reports/app/error_horizonte.csv`` (7 filas). Uso: ``python scripts/err
 Variante ``--todos`` (S7-T4, banda del simulador): igual, pero las semanas pueden empezar en CUALQUIER día de la semana (cada
 día de la validación cuya ventana de 7 días cae completa dentro del fold), no solo en lunes. Los inicios se solapan, así que
 ``n_semanas`` cuenta ventanas, no semanas distintas. Salida: ``reports/app/error_horizonte_todos.csv``. Uso:
-``python scripts/error_horizonte.py --todos``. No toca ``error_horizonte.csv``.
+``python scripts/error_horizonte.py --todos``. No toca ``error_horizonte.csv``. Esta variante agrega ``err_firmado_p10`` y
+``err_firmado_p90`` (S8-T4): percentiles del error firmado del total diario, ``real/predicho - 1``, con los que el simulador arma una
+banda asimétrica (el modelo tiende a quedarse corto, así que la banda sube más de lo que baja).
 """
 import sys
 import warnings
@@ -44,6 +46,9 @@ FECHA_LIMITE = pd.Timestamp("2012-06-30")  # último día de train: nada posteri
 MIN_HORAS = 12                              # horas con registro mínimas para contar un día
 COLUMNAS = ["horizonte", "n_semanas", "rmsle_media", "rmsle_p10", "rmsle_p90",
             "err_total_media", "err_total_p10", "err_total_p90", "sesgo_total_medio"]
+# Banda asimetrica del simulador (S8-T4): percentiles del error firmado del total diario, real/predicho - 1.
+COLUMNAS_FIRMADO = ["err_firmado_p10", "err_firmado_p90"]
+COLUMNAS_TODOS = COLUMNAS + COLUMNAS_FIRMADO
 
 
 def lunes_de_validacion(val_inicio: pd.Timestamp, val_fin: pd.Timestamp) -> list:
@@ -81,8 +86,12 @@ def medir_semana(predictor, lunes: pd.Timestamp) -> pd.DataFrame:
     return pd.DataFrame(filas)
 
 
-def resumir(dias: pd.DataFrame) -> pd.DataFrame:
-    """Agrega las filas de ``medir_semana`` (de todas las semanas) por día de horizonte; ver el docstring del módulo."""
+def resumir(dias: pd.DataFrame, firmado: bool = False) -> pd.DataFrame:
+    """Agrega las filas de ``medir_semana`` (de todas las semanas) por día de horizonte; ver el docstring del módulo.
+
+    Con ``firmado=True`` agrega ``err_firmado_p10`` y ``err_firmado_p90``: percentiles 10 y 90 de ``real/predicho - 1`` del total diario
+    (negativo si el modelo se pasó, positivo si se quedó corto). El simulador los usa como banda asimétrica.
+    """
     d = dias[(dias["horas_registro"] >= MIN_HORAS) & (dias["total_real"] > 0)].copy()
     d["rel"] = (d["total_pred"] - d["total_real"]) / d["total_real"]
     filas = []
@@ -92,7 +101,10 @@ def resumir(dias: pd.DataFrame) -> pd.DataFrame:
                       "rmsle_media": g["rmsle"].mean(), "rmsle_p10": g["rmsle"].quantile(0.1), "rmsle_p90": g["rmsle"].quantile(0.9),
                       "err_total_media": a.mean(), "err_total_p10": a.quantile(0.1), "err_total_p90": a.quantile(0.9),
                       "sesgo_total_medio": g["rel"].mean()})
-    return pd.DataFrame(filas, columns=COLUMNAS)
+        if firmado:
+            f = g["total_real"] / g["total_pred"] - 1
+            filas[-1].update({"err_firmado_p10": f.quantile(0.1), "err_firmado_p90": f.quantile(0.9)})
+    return pd.DataFrame(filas, columns=COLUMNAS_TODOS if firmado else COLUMNAS)
 
 
 def main(todos: bool = False) -> pd.DataFrame:
@@ -110,7 +122,7 @@ def main(todos: bool = False) -> pd.DataFrame:
             assert d + pd.Timedelta(days=6) <= FECHA_LIMITE
             partes.append(medir_semana(predictor, d).assign(fold=k, lunes=d))
         print(f"fold {k}: {len(lunes)} semanas ({X_tr.index[i_va[0]].date()} a {X_tr.index[i_va[-1]].date()})")
-    res = resumir(pd.concat(partes, ignore_index=True))
+    res = resumir(pd.concat(partes, ignore_index=True), firmado=todos)
     salida = SALIDA_TODOS if todos else SALIDA
     salida.parent.mkdir(parents=True, exist_ok=True)
     res.round(5).to_csv(salida, index=False)
