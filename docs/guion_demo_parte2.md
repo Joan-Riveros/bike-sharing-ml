@@ -26,7 +26,7 @@ Basado en el guion del plan ([`plan_sprints_parte2.md`](plan_sprints_parte2.md) 
 ## Si algo se sale del guion
 
 - **Si falta tiempo**, saltar la pestaña 2 (queda en la pestaña 1 con el ejemplo de Sandy) y la 3 (se resume en una frase sobre el error por horizonte).
-- **Si preguntan por el asistente RAG (o sobra tiempo):** pestaña «Asistente», preguntar «¿Por qué el ensamble no está en producción?». Responde con los fragmentos de las fichas y, con credenciales, redactado por Claude Haiku 5.5 citando la ficha 34. Recuperación: acierto@5 de 82 % en las preguntas de defensa.
+- **Si preguntan por el asistente RAG (o sobra tiempo):** pestaña «Asistente», preguntar «¿Por qué el ensamble no está en producción?». Pulsar el botón «Preguntar» (Enter no envía). En la demo funciona en modo «solo búsqueda»: devuelve la pregunta 7 de defensa y la ficha 34. La redacción con Claude queda preparada pero no activa (la cuenta de AWS no tiene acceso a Haiku 5.5, y Haiku 4.5 no es compatible con la versión del SDK). Recuperación: acierto@5 de 82 % en las preguntas de defensa.
 - **Si el ensamble no aparece en las casillas de la pestaña 1 o en el selector de la pestaña 3:** es normal; sus archivos (`models/dl/tcn.pt`, etc.) solo existen en la máquina de desarrollo y no caben en el hosting gratuito. Mostrar las cifras del informe (sección 2 y 10).
 - Las preguntas probables están en [`preguntas_defensa_parte2.md`](preguntas_defensa_parte2.md).
 
