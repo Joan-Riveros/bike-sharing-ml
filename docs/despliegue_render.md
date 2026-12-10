@@ -16,7 +16,7 @@ desplegar en otro servicio. Esta guía no contiene credenciales: el token se esc
 | Sin torch | No se instalan `torch` ni `chronos`: GRU, TCN, Chronos-2 y el ensamble no se ofrecen y la app lo avisa |
 
 Memoria medida con el entorno mínimo (Windows, conjunto de trabajo del proceso): unos 240 MB con la app armada, 254 MB tras pronosticar
-7 días en el simulador y unos 270 MB con el servidor atendiendo además «Reproducir un día real» y «Próxima semana». Queda un margen de
+7 días en el simulador y unos 270 MB con el servidor atendiendo además «Reproducir un día» y «Próxima semana». Queda un margen de
 más de 240 MB bajo el límite de 512 MB.
 
 ## Antes de empezar (pasos suyos)
@@ -158,12 +158,12 @@ La URL tiene la forma `https://bike-sharing-demanda.onrender.com` (Render muestr
 pestañas: seis con modelos y el «Asistente».
 
 - [ ] La URL abre, sin error, y se ven las siete pestañas. No aparece «La demo no pudo arrancar».
-- [ ] **1. Reproducir un día real:** elegir «Huracán Sandy (30-oct)». Aparece la curva del modelo contra lo real y el aviso de horas sin
+- [ ] **1. Reproducir un día:** elegir «Huracán Sandy (30-oct)». Aparece la curva del modelo contra lo real y el aviso de horas sin
       registro; el modelo falla ese día y se explica. Aparece el aviso «En el despliegue gratuito solo está LightGBM; el ensamble se
       evaluó en el informe (test 0.3103)» y las casillas GRU, TCN, Chronos-2 y Ensamble no se ofrecen.
 - [ ] **2. Próxima semana:** elegir un lunes y pronosticar. Se ven las 168 horas, la tabla por día y la banda de error; el selector de
       modelo ofrece `lgbm` (y `lgbm_semillas`), con el mismo aviso.
-- [ ] **3. Simulador: después del dataset:** con 1 día y luego con 7 días, ver el aviso «Estamos simulando que hoy es 31/12/2012…», el
+- [ ] **3. Simulador 2013:** con 1 día y luego con 7 días, ver el aviso «Estamos simulando que hoy es 31/12/2012…», el
       aviso de fiestas, la banda (sube más de lo que baja) y la comparación con el mismo día de 2012.
 - [ ] **4. ¿Y si el clima cambia?:** tomar un día soleado, poner lluvia por la tarde y ver que la curva modificada cae; el delta total es
       negativo.

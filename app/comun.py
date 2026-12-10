@@ -1,6 +1,7 @@
 """Utilidades compartidas de la app: fechas del test, cifras, avisos y gráficos (matplotlib)."""
 import numpy as np
 import pandas as pd
+import matplotlib as mpl
 from matplotlib.figure import Figure
 
 FECHA_MIN = pd.Timestamp("2012-07-01")
@@ -32,7 +33,27 @@ def aviso_despliegue_ligero() -> str:
     return AVISO_DESPLIEGUE_LIGERO if any(n in motivos for n in _PREDICTORES_PESADOS) else ""
 
 
-COLOR_PRED, COLOR_MOD, COLOR_REAL = "#1f5fa8", "#d95f02", "#8a8a8a"
+# Paleta de los gráficos (coherente con el tema de app/estilo.py): LightGBM en azul petróleo, real en gris, el resto de series en naranja.
+COLOR_PRED, COLOR_MOD, COLOR_REAL = "#1b7f88", "#d95f02", "#8a8a8a"
+
+
+def aplicar_estilo_graficos() -> None:
+    """Fija en un solo lugar el estilo de matplotlib (fuente, grid suave, sin bordes superior/derecho). No cambia datos ni etiquetas."""
+    mpl.rcParams.update({
+        "font.family": "sans-serif",
+        "font.sans-serif": ["Segoe UI", "Roboto", "Helvetica Neue", "Arial", "DejaVu Sans"],
+        "axes.spines.top": False, "axes.spines.right": False,
+        "axes.edgecolor": "#9aa8ad", "axes.labelcolor": "#33444b", "axes.titlecolor": "#1b4d55",
+        "axes.titleweight": "bold", "axes.titlesize": 12, "axes.labelsize": 10,
+        "axes.grid": True, "grid.color": "#d9e1e4", "grid.linewidth": 0.7, "grid.alpha": 0.8, "axes.axisbelow": True,
+        "xtick.color": "#4b5b63", "ytick.color": "#4b5b63",
+        "legend.frameon": False, "legend.fontsize": 9,
+        "axes.prop_cycle": mpl.cycler(color=[COLOR_PRED, COLOR_MOD, "#3b9a40", "#7570b3", "#e6ab02", COLOR_REAL]),
+        "figure.facecolor": "white", "axes.facecolor": "white",
+    })
+
+
+aplicar_estilo_graficos()
 
 
 def validar_fecha_test(fecha) -> pd.Timestamp:
@@ -80,6 +101,6 @@ def figura_curvas(horas, series: list, titulo: str) -> Figure:
     ax.set_ylabel("Bicicletas por hora")
     ax.set_xticks(range(0, 24, 2))
     ax.set_ylim(bottom=0)
-    ax.grid(alpha=0.3)
+    ax.grid(alpha=0.8)
     ax.legend(loc="upper left")
     return fig

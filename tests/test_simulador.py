@@ -1,4 +1,4 @@
-"""Pruebas de S7-T4: pestaña «Simulador: después del dataset» y su banda de error por horizonte."""
+"""Pruebas de S7-T4: pestaña «Simulador 2013» y su banda de error por horizonte."""
 import sys
 from pathlib import Path
 
@@ -17,7 +17,7 @@ import error_horizonte  # noqa: E402
 
 def test_pestana_registrada_despues_de_proxima_semana_y_construye():
     nombres = [n for n, _ in app_modulo.PESTANAS]
-    assert nombres.index("Simulador: después del dataset") == nombres.index("Próxima semana") + 1
+    assert nombres.index("Simulador 2013") == nombres.index("Próxima semana") + 1
     assert app_modulo.demo is not None
 
 
