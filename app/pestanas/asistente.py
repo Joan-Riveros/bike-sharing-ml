@@ -1,7 +1,7 @@
 """Pestaña 7: «Asistente» (S7-T5). Pregunta sobre el proyecto y recibe una respuesta con la ficha o sección citada.
 
 Recupera fragmentos de la documentación con BM25 local (``src/rag/buscar.py``, sobre ``reports/app/rag_corpus.jsonl``) y, si el
-servicio tiene ``ANTHROPIC_API_KEY``, los redacta con Claude Haiku 5.5. Sin clave, o si la llamada falla, muestra los fragmentos
+servicio tiene ``ANTHROPIC_API_KEY`` o credenciales de AWS (Amazon Bedrock), los redacta con Claude Haiku 5.5. Sin acceso, o si la llamada falla, muestra los fragmentos
 con su fuente («solo búsqueda»). Los límites de uso (longitud, por sesión y por minuto) están en ``src/rag/asistente.py``.
 """
 import gradio as gr
@@ -19,6 +19,13 @@ EJEMPLOS = [
 ]
 MODOS = {"claude": "Modo: **con Claude Haiku 5.5** (redactado a partir de los fragmentos)",
          "solo_busqueda": "Modo: **solo búsqueda** (fragmentos de la documentación, sin redacción de Claude)"}
+
+
+def texto_modo(modo: str, proveedor=None) -> str:
+    """Indicador de modo; con Claude añade el proveedor: «(Amazon Bedrock)» o «(API de Anthropic)»."""
+    if modo == "claude" and proveedor in asistente.NOMBRES_PROVEEDOR:
+        return f"Modo: **con Claude Haiku 5.5 ({asistente.NOMBRES_PROVEEDOR[proveedor]})** (redactado a partir de los fragmentos)"
+    return MODOS[modo]
 MAX_MOSTRAR = 1200
 
 
@@ -41,7 +48,7 @@ def preguntar(pregunta: str, historial=None, sesion: str = "") -> dict:
     historial = list(historial or [])
     if r["modo"] == "claude":
         historial.append((pregunta.strip(), r["respuesta"]))
-    return {"respuesta": r["respuesta"], "modo_texto": MODOS[r["modo"]], "fragmentos_md": formatear_fragmentos(r["fragmentos"]),
+    return {"respuesta": r["respuesta"], "modo_texto": texto_modo(r["modo"], r.get("proveedor")), "fragmentos_md": formatear_fragmentos(r["fragmentos"]),
             "historial": historial[-asistente.MAX_TURNOS:], "modo": r["modo"]}
 
 
@@ -54,7 +61,7 @@ def _para_ui(pregunta, historial, request: gr.Request = None):
 def construir(demo=None) -> None:
     """Arma los componentes de la pestaña dentro del ``gr.Blocks`` actual."""
     gr.Markdown("Pregunte sobre las decisiones, resultados y el sistema del proyecto. La búsqueda es local; la redacción con Claude "
-                "solo se activa si el servicio tiene configurada su clave.")
+                "solo se activa si el servicio tiene configurado su acceso (API de Anthropic o Amazon Bedrock).")
     gr.Markdown(AVISO)
     pregunta = gr.Textbox(label=f"Pregunta (máximo {asistente.MAX_PREGUNTA} caracteres)", max_length=asistente.MAX_PREGUNTA, lines=2,
                           placeholder="Por ejemplo: ¿Por qué el ensamble no está en producción?")

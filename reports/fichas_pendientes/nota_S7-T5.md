@@ -25,3 +25,18 @@ Decisiones de diseño para revisar (no se tocaron `decisiones.md` ni el plan):
 7. **Documentos actualizados**: informe §5, estado de la pestaña, limitaciones, README y la pregunta 32 de la guía de defensa (ya no dice
    que el asistente no se implementó). El PDF del informe (`informe/informe_parte2.pdf`, si existe) no se regeneró.
 8. **Pendiente del PO**: confirmar que la pestaña extra no contradice la cifra «seis pestañas» citada en otros textos (guion de demo).
+
+## S7-T5b: Amazon Bedrock como proveedor del asistente
+
+1. **Cliente**: `anthropic.AnthropicBedrockMantle(aws_region=..., aws_access_key=..., aws_secret_key=...)` (SDK 2.19.0, `anthropic/lib/bedrock/_mantle.py`),
+   endpoint `https://bedrock-mantle.<región>.api.aws/anthropic`, firma SigV4 con `service_name="bedrock-mantle"`. Misma llamada `messages.create`
+   y mismas excepciones (`anthropic.AuthenticationError`, `PermissionDeniedError`, `RateLimitError`, `APIStatusError`, `APIConnectionError`).
+   También acepta una clave de API de Bedrock: `AWS_BEARER_TOKEN_BEDROCK` (constructor `api_key=`); si coexisten claves IAM y bearer, el asistente firma con las claves IAM.
+2. **Proveedor**: `ASISTENTE_PROVEEDOR` (anthropic | bedrock | ninguno) > `ANTHROPIC_API_KEY` > credenciales AWS > solo búsqueda. Modelo: `BEDROCK_MODELO`
+   (por defecto `anthropic.claude-haiku-5-5`; alternativas `us.` y `global.` si pide perfil de inferencia). Región: `AWS_REGION` (por defecto `us-east-1`).
+3. **Dependencia nueva**: `anthropic[bedrock]==2.19.0` (extra que trae `boto3>=1.28.57,<2` y `botocore>=1.31.57,<2`). No estaban instalados en el `.venv` (no se instalaron):
+   las pruebas usan cliente simulado. El cliente se construye sin boto; boto3/botocore se importan en la primera petición firmada (primera pregunta). Con bearer token no hacen falta.
+4. **Sin verificar (requiere AWS real)**: (a) la acción IAM que exige el servicio `bedrock-mantle` (la política de `docs/despliegue_render.md` incluye `bedrock-mantle:CreateInference`
+   además de `bedrock:InvokeModel*`; si da AccessDenied, CloudTrail dice la acción exacta); (b) si Bedrock acepta `output_config` y `cache_control` en el system: si respondiera 400,
+   el asistente no se rompe (cae a solo búsqueda con el código del error); habría que quitarlos para Bedrock; (c) el id de modelo con o sin perfil de inferencia; (d) la RAM de boto3/botocore en Render.
+5. Mensaje cuando fallan las credenciales o el permiso: «las credenciales de AWS no son válidas o no tienen permiso bedrock:InvokeModel».

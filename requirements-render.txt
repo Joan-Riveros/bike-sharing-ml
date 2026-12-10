@@ -9,4 +9,4 @@ joblib==1.6.0
 matplotlib==3.11.2
 gradio==6.33.0
 huggingface_hub==2.6.0
-anthropic==2.19.0              # asistente (S7-T5): redacta con Claude Haiku 5.5 si hay ANTHROPIC_API_KEY
+anthropic[bedrock]==2.19.0     # asistente (S7-T5/T5b): Claude Haiku 5.5 por ANTHROPIC_API_KEY o por Amazon Bedrock (extra bedrock = boto3, botocore)
