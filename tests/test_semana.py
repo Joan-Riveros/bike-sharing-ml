@@ -18,7 +18,7 @@ LUNES = "2012-09-17"
 
 def test_pestana_registrada_y_construye():
     nombres = [n for n, _ in app_modulo.PESTANAS]
-    assert nombres.index("Próxima semana") == nombres.index("Reproducir un día real") + 1
+    assert nombres.index("Próxima semana") == nombres.index("Reproducir un día") + 1
     assert app_modulo.demo is not None
 
 

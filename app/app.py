@@ -13,10 +13,11 @@ if str(RAIZ) not in sys.path:
 
 import gradio as gr
 
+from app.estilo import cabecera_html, opciones_visuales
 from app.modelos_hf import asegurar_modelos
 from app.pestanas import asistente, escenario, monitoreo, parecidos, reproducir, semana, simulador
 
-PESTANAS = [("Reproducir un día real", reproducir), ("Próxima semana", semana), ("Simulador: después del dataset", simulador), ("¿Y si el clima cambia?", escenario), ("Monitoreo", monitoreo), ("Días parecidos", parecidos), ("Asistente", asistente)]
+PESTANAS = [("Reproducir un día", reproducir), ("Próxima semana", semana), ("Simulador 2013", simulador), ("¿Y si el clima cambia?", escenario), ("Monitoreo", monitoreo), ("Días parecidos", parecidos), ("Asistente", asistente)]
 
 
 def construir_demo_error(mensaje: str) -> gr.Blocks:
@@ -39,7 +40,7 @@ def construir_demo() -> gr.Blocks:
         print(f"ERROR al preparar los modelos: {e}", file=sys.stderr, flush=True)
         return construir_demo_error(str(e))
     with gr.Blocks(title="Demanda de bicicletas compartidas") as demo:
-        gr.Markdown("# Demanda horaria de bicicletas compartidas\nDemo del proyecto *Bike Sharing Demand* (Capital Bikeshare, Washington D. C., 2011-2012).")
+        gr.HTML(cabecera_html())
         with gr.Tabs():
             for titulo, modulo in PESTANAS:
                 with gr.Tab(titulo):
@@ -62,4 +63,4 @@ def opciones_lanzamiento(entorno=None) -> dict:
 demo = construir_demo()
 
 if __name__ == "__main__":
-    demo.launch(**opciones_lanzamiento())
+    demo.launch(**opciones_visuales(), **opciones_lanzamiento())
