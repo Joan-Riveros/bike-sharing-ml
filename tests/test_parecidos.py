@@ -80,13 +80,11 @@ def test_dia_con_pocas_horas_se_marca(df):
     assert p.marca(24) == ""
 
 
-def test_explorar_extremo_a_extremo_y_modo_condiciones(df):
+def test_explorar_extremo_a_extremo_modo_demanda(df):
     r = p.explorar(p.MODO_DEMANDA, tipo="laboral", fecha="2012-09-15")
     assert isinstance(r["figura"], Figure) and len(r["diferencias"]) == 6
     assert r["diferencias"]["Rol"].iloc[0] == "Referencia"
     assert {"Δ total", "Δ temp. (°C)", "Δ humedad (pts)", "Δ viento (km/h)", "Clima", "Tipo de día", "% casual"} <= set(r["diferencias"].columns)
-    c = p.explorar(p.MODO_CONDICIONES, fecha="2012-09-15")
-    assert c["figura"] is None and "próximamente" in c["avisos"][0]
     with pytest.raises(ValueError):
         p.explorar(p.MODO_DEMANDA, fecha="2013-01-01")
     assert p.explorar(p.MODO_DEMANDA, tipo="feriado", mes=2, anio=2011, clima=4, fecha="2012-09-15")["avisos"]
@@ -96,3 +94,25 @@ def test_interacciones_rapidas(df):
     t0 = time.perf_counter()
     p.explorar(p.MODO_DEMANDA, tipo="laboral", estacion="otoño", temp_min=5, temp_max=25, fecha="2012-09-15")
     assert time.perf_counter() - t0 < 1.0
+
+
+def test_modo_condiciones_devuelve_analogos_anteriores(df):
+    ref = pd.Timestamp("2012-09-15")
+    c = p.explorar(p.MODO_CONDICIONES, fecha=ref)
+    assert isinstance(c["figura"], Figure) and c["avisos"] == []
+    t = c["diferencias"]
+    assert t["Rol"].iloc[0] == "Referencia" and 2 <= len(t) <= 6 and len(t) - 1 <= p.N_PARECIDOS
+    assert "Similitud" in t.columns and "Δ total" in t.columns
+    sim = p.analogos_condiciones(ref)
+    assert len(sim) == 5 and (sim["fecha"] < ref).all() and ref not in set(sim["fecha"])
+    assert set(t["Fecha"].iloc[1:]) == set(sim["fecha"].dt.strftime("%Y-%m-%d"))
+
+
+def test_modo_condiciones_dia_sin_analogos_muestra_aviso(df):
+    c = p.explorar(p.MODO_CONDICIONES, fecha="2011-01-01")
+    assert c["figura"] is None and c["diferencias"].empty
+    assert any("no tiene días análogos" in a for a in c["avisos"])
+    c = p.explorar(p.MODO_CONDICIONES, fecha="2011-01-17")
+    assert len(c["diferencias"]) == 3 and any("Solo hay 2 análogos" in a for a in c["avisos"])
+    with pytest.raises(ValueError):
+        p.explorar(p.MODO_CONDICIONES, fecha="2013-01-01")
