@@ -18,6 +18,7 @@ import pandas as pd
 from matplotlib.figure import Figure
 
 from app import comun
+from app.pestanas import tarjetas
 from src import clima, predict, servicio
 
 RUTA_ERROR = Path(__file__).resolve().parents[2] / "reports" / "app" / "error_horizonte_todos.csv"
@@ -259,22 +260,32 @@ def _cargar_avanzado(tabla, dia):
         return gr.skip(), f"**{e}**"
 
 
+def cifras(r: dict) -> list:
+    """Pares ``(valor, etiqueta)`` de las tarjetas del simulador (mismas cifras y redondeos que ``r['resumen']``)."""
+    h, n = r["horas"], len(r["tabla"])
+    return [(comun.miles(h["prediccion"].sum()), f"Total predicho ({n} día{'s' if n > 1 else ''}, bicicletas)"),
+            (f"{comun.miles(h['bajo'].sum())} a {comun.miles(h['alto'].sum())}", "Banda p10-p90 del total"),
+            (comun.miles(r["tabla"]["Total real 2012"].sum()), "Mismos días de 2012 (real)")]
+
+
 def _para_ui(tabla, usar_avanzado, dia_avanzado, tabla_horas):
     try:
         r = simular(leer_entradas(tabla), tabla_horas if usar_avanzado else None, int(dia_avanzado) if usar_avanzado else 0)
     except ValueError as e:
-        return None, "", pd.DataFrame(), f"**{e}**"
+        return (*tarjetas.tarjetas_vacias(3), None, "", pd.DataFrame(), f"**{e}**")
     avisos = r["avisos"] + [AVISO_ANIO] + ([AVISO_CADENA] if len(r["tabla"]) > 1 else [])
-    return r["figura"], r["resumen"], r["tabla"], "\n".join(f"- {a}" for a in avisos)
+    return (*tarjetas.html_tarjetas(cifras(r)), r["figura"], r["resumen"], r["tabla"], "\n".join(f"- {a}" for a in avisos))
 
 
 def construir(demo=None) -> None:
     """Arma los componentes de la pestaña dentro del ``gr.Blocks`` actual."""
     gr.Markdown(AVISO_FECHA)
-    gr.Markdown(texto_fiestas())
+    with gr.Accordion("Cómo leer esta pestaña", open=False):
+        gr.Markdown(texto_fiestas())
+        gr.Markdown("**Antes de interpretar:** la demanda es el total de la ciudad (no por estación); el modelo es el de **producción** (entrenado hasta el 31/12/2012) y el clima ingresado hace de pronóstico.")
+        gr.Markdown(AVISO_BANDA)
     gr.Markdown(f"Ingrese el clima de cada día (condición: {LEYENDA_CONDICION}). La temperatura mínima y máxima, la humedad y el viento son del día; "
                 "la forma horaria sale de la curva típica del dataset para la estación.")
-    gr.Markdown("**Antes de interpretar:** la demanda es el total de la ciudad (no por estación); el modelo es el de **producción** (entrenado hasta el 31/12/2012) y el clima ingresado hace de pronóstico.")
     with gr.Row():
         horizonte = gr.Radio(OPCIONES_HORIZONTE, value=1, label="Horizonte")
         plantilla = gr.Dropdown(list(clima.PLANTILLAS), value=clima.PLANTILLA_DEFECTO, label="Plantilla de clima")
@@ -291,12 +302,13 @@ def construir(demo=None) -> None:
                                 interactive=True, static_columns=[0], label="24 horas del día elegido")
         msg_av = gr.Markdown()
     boton = gr.Button("Simular", variant="primary")
+    tarj = tarjetas.crear_tarjetas(3)
     figura = gr.Plot(label="Curva horaria predicha")
-    resumen = gr.Markdown()
     tabla_res = gr.Dataframe(label="Por día", interactive=False)
-    gr.Markdown(AVISO_BANDA)
     avisos = gr.Markdown()
-    salidas = [figura, resumen, tabla_res, avisos]
+    with gr.Accordion("Resumen en texto", open=False):
+        resumen = gr.Markdown()
+    salidas = [*tarj, figura, resumen, tabla_res, avisos]
     entradas = [tabla, usar_av, dia_av, tabla_av]
     boton.click(_para_ui, entradas, salidas)
     aplicar.click(_aplicar_plantilla, [plantilla, horizonte], tabla)

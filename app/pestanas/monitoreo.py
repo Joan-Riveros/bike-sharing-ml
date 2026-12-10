@@ -10,6 +10,7 @@ import pandas as pd
 from matplotlib.figure import Figure
 
 from app import comun
+from app.pestanas import tarjetas
 
 DIR_MONITOREO = Path(__file__).resolve().parents[2] / "reports" / "monitoreo"
 ARCHIVOS = ("diario", "alarmas", "politica_mensual", "umbrales")
@@ -18,6 +19,7 @@ SANDY = (pd.Timestamp("2012-10-29"), pd.Timestamp("2012-10-30"))
 ROJO = "#c0392b"
 NOMBRES_TIPO = {"error_rmsle": "Error (RMSLE diario)", "psi_demanda": "PSI de la demanda",
                 "psi_lag_24": "PSI de lag_24", "psi_demanda_mensual": "PSI de la demanda (ref. mensual)"}
+AVISO_BREVE = "Simulación, no operación real: se reprodujo el test día por día con el modelo de evaluación."
 AVISO = ("**Simulación, no operación real.** Se reprodujo el test (2012-07-01 a 2012-12-31) día por día con el modelo de evaluación "
          "(entrenado hasta el 30/06/2012), como si estuviera en servicio. El test se usó solo para simular; no eligió ningún modelo ni parámetro. "
          "Los resultados vienen precalculados del notebook 15.")
@@ -130,11 +132,31 @@ def tabla_politica(politica: pd.DataFrame) -> pd.DataFrame:
                          "RMSLE reentrenando": politica["rmsle_con"].round(4), "Mejora (%)": politica["mejora_pct"].round(1)})
 
 
+def rmsle_global(d: pd.DataFrame) -> float:
+    """RMSLE global del replay: media cuadrática de los RMSLE diarios ponderada por las horas con registro."""
+    return float(((d["rmsle"] ** 2 * d["horas_registro"]).sum() / d["horas_registro"].sum()) ** 0.5)
+
+
+def cifras(datos: dict, regla: str) -> list:
+    """Pares ``(valor, etiqueta)`` de las tarjetas: RMSLE global, eventos de alarma de error y de PSI, y si Sandy dispara la de error."""
+    d, ev, u = datos["diario"], eventos_regla(datos, regla), umbrales(datos, regla)
+    sandy_error = ev[(ev["tipo"] == "error_rmsle") & (ev["fin"] >= SANDY[0]) & (ev["inicio"] <= SANDY[1])]
+    return [(f"{rmsle_global(d):.4f}", f"RMSLE global del replay ({len(d)} días)"),
+            (str(int((ev["tipo"] == "error_rmsle").sum())), "Alarmas de error (eventos)"),
+            (str(int(ev["tipo"].str.startswith("psi").sum())), "Alarmas de PSI (eventos)"),
+            ("sí" if len(sandy_error) else "no", "Sandy dispara la alarma de error")]
+
+
+def tarjetas_vista(regla_texto: str) -> list:
+    """HTML de las tarjetas para la regla elegida (texto del selector o clave interna)."""
+    regla = REGLAS[regla_texto] if regla_texto in REGLAS else regla_texto
+    return tarjetas.html_tarjetas(cifras(cargar(), regla))
+
+
 def texto_resumen(datos: dict, regla: str) -> str:
     """Resumen en Markdown: RMSLE global, días con alarma por tipo y qué pasó con Sandy."""
     d, ev, u = datos["diario"], eventos_regla(datos, regla), umbrales(datos, regla)
-    n = d["horas_registro"].sum()
-    global_ = float(((d["rmsle"] ** 2 * d["horas_registro"]).sum() / n) ** 0.5)
+    global_ = rmsle_global(d)
     por_tipo = ev.groupby("tipo")["dias"].sum().to_dict()
     lineas = [f"- **RMSLE global del replay:** {global_:.4f} ({len(d)} días; mediana diaria {d['rmsle'].median():.3f})",
               f"- **Regla de error:** RMSLE diario > {u['umbral_rmsle']:g} durante {int(u['dias_rmsle'])} días seguidos. "
@@ -160,20 +182,25 @@ def vista(regla_texto: str) -> tuple:
 
 def construir(demo=None) -> None:
     """Arma los componentes de la pestaña dentro del ``gr.Blocks`` actual."""
-    gr.Markdown(AVISO)
+    gr.Markdown(AVISO_BREVE, elem_classes=["aviso-discreto"])
     try:
         datos = cargar()
     except FileNotFoundError as e:
         gr.Markdown(f"**{e}**")
         return
+    with gr.Accordion("Cómo leer esta pestaña", open=False):
+        gr.Markdown(AVISO)
     regla = gr.Radio(list(REGLAS), value=list(REGLAS)[0], label="Reglas de alarma")
+    tarj = tarjetas.crear_tarjetas(4, tarjetas_vista(list(REGLAS)[0]))
     f_rmsle, f_psi, resumen, eventos = vista(list(REGLAS)[0])
-    resumen_md = gr.Markdown(resumen)
     fig_rmsle = gr.Plot(f_rmsle, label="RMSLE diario")
     fig_psi = gr.Plot(f_psi, label="PSI")
     gr.Markdown("**Eventos de alarma**")
     tabla = gr.Dataframe(eventos, interactive=False)
+    with gr.Accordion("Resumen en texto y reglas", open=False):
+        resumen_md = gr.Markdown(resumen)
     regla.change(vista, regla, [fig_rmsle, fig_psi, resumen_md, tabla])
+    regla.change(tarjetas_vista, regla, tarj)
     gr.Markdown("### Reentrenamiento mensual (ago-dic 2012)\nEl primer día de cada mes se reentrena con todo lo anterior y se predice ese mes; "
                 "se compara con el modelo sin reentrenar. Julio usa el mismo modelo en ambos casos.")
     gr.Plot(figura_politica(datos["politica_mensual"]), label="RMSLE por mes")

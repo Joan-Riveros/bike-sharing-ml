@@ -13,6 +13,7 @@ import pandas as pd
 from matplotlib.figure import Figure
 
 from app import comun
+from app.pestanas import tarjetas
 
 RUTA_DIAS = Path(__file__).resolve().parents[2] / "reports" / "app" / "dias.csv"
 RUTA_ANALOGOS = Path(__file__).resolve().parents[2] / "reports" / "app" / "analogos.csv"
@@ -232,17 +233,20 @@ def explorar(modo, tipo=None, estacion=None, mes=None, anio=None, clima=None, te
     df = cargar()
     sel = filtrar(df, tipo, estacion, mes, anio, clima, temp_min, temp_max)
     res = {"resumen": f"**{len(sel)} de {len(df)} días cumplen el filtro.**", "top_mas": tabla_ranking(sel, True), "top_menos": tabla_ranking(sel, False),
-           "figura": None, "diferencias": pd.DataFrame(), "avisos": []}
+           "figura": None, "diferencias": pd.DataFrame(), "avisos": [], "n_filtro": len(sel), "n_dias": len(df), "n_similares": 0}
     f = validar_fecha(fecha)
+    res["total_referencia"] = float(df.loc[df["fecha"] == f, "total"].iloc[0])
     if modo == MODO_CONDICIONES:
         sim = analogos_condiciones(f)
         res["avisos"] = avisos_condiciones(f, sim)
+        res["n_similares"] = len(sim)
         if len(sim):
             res["figura"] = figura_parecidos(f, sim, "similitud")
             res["diferencias"] = tabla_diferencias(f, sim, "similitud")
         return res
     sim = parecidos(sel, f)
     res["avisos"] = avisos(sel, f, sim, tipo)
+    res["n_similares"] = len(sim)
     if len(sim):
         res["figura"] = figura_parecidos(f, sim)
         res["diferencias"] = tabla_diferencias(f, sim)
@@ -265,12 +269,19 @@ def validar_fecha(fecha) -> pd.Timestamp:
     return f
 
 
+def cifras(r: dict) -> list:
+    """Pares ``(valor, etiqueta)`` de las tarjetas: días dentro del filtro, total del día de referencia y parecidos encontrados."""
+    return [(f"{r['n_filtro']} de {r['n_dias']}", "Días que cumplen el filtro"), (comun.miles(r["total_referencia"]), "Total del día de referencia (bicicletas)"),
+            (str(r["n_similares"]), "Días parecidos encontrados")]
+
+
 def _para_ui(modo, tipo, estacion, mes, anio, clima, temp_min, temp_max, fecha):
     try:
         r = explorar(modo, tipo, estacion, None if not _elige(mes) else mes, anio, None if not _elige(clima) else clima[0], temp_min, temp_max, fecha)
     except ValueError as e:
-        return "", pd.DataFrame(), pd.DataFrame(), None, pd.DataFrame(), f"**{e}**"
-    return r["resumen"], r["top_mas"], r["top_menos"], r["figura"], r["diferencias"], "\n".join(f"- {a}" for a in r["avisos"])
+        return (*tarjetas.tarjetas_vacias(3), "", pd.DataFrame(), pd.DataFrame(), None, pd.DataFrame(), f"**{e}**")
+    return (*tarjetas.html_tarjetas(cifras(r)), r["resumen"], r["top_mas"], r["top_menos"], r["figura"], r["diferencias"],
+            "\n".join(f"- {a}" for a in r["avisos"]))
 
 
 def construir(demo=None) -> None:
@@ -278,7 +289,10 @@ def construir(demo=None) -> None:
     df = cargar()
     t_lo, t_hi = float(np.floor(df["temp_media"].min())), float(np.ceil(df["temp_media"].max()))
     gr.Markdown("Explore los 731 días del dataset (2011-2012): filtre, vea los días con más y menos bicicletas y compare un día con sus parecidos.")
-    gr.Markdown(AVISO_DATASET)
+    with gr.Accordion("Cómo leer esta pestaña", open=False):
+        gr.Markdown(AVISO_DATASET)
+        gr.Markdown(EXPLICACION_MODOS)
+        metrica_md = gr.Markdown(METRICA)
     modo = gr.Radio([MODO_DEMANDA, MODO_CONDICIONES], value=MODO_DEMANDA, label="Modo de comparación")
     with gr.Row():
         tipo = gr.Dropdown([TODOS, "laboral", "fin de semana", "feriado"], value=TODOS, label="Tipo de día")
@@ -289,21 +303,20 @@ def construir(demo=None) -> None:
     with gr.Row():
         t_min = gr.Slider(t_lo, t_hi, value=t_lo, step=1, label="Temperatura media mínima (°C)")
         t_max = gr.Slider(t_lo, t_hi, value=t_hi, step=1, label="Temperatura media máxima (°C)")
+    tarj = tarjetas.crear_tarjetas(3)
     resumen = gr.Markdown()
     with gr.Row():
         top_mas = gr.Dataframe(label="10 días con más bicicletas (dentro del filtro)", interactive=False)
         top_menos = gr.Dataframe(label="10 días con menos bicicletas (dentro del filtro)", interactive=False)
     gr.Markdown("Elija el día de referencia escribiendo la fecha o haciendo clic en una fila de los rankings.")
     fecha = gr.DateTime(label="Día de referencia (AAAA-MM-DD)", include_time=False, type="string", value="2012-09-15")
-    gr.Markdown(EXPLICACION_MODOS)
-    metrica_md = gr.Markdown(METRICA)
     figura = gr.Plot(label="Curvas superpuestas")
     avisos_md = gr.Markdown()
     diferencias = gr.Dataframe(label="Diferencias frente a la referencia (Δ = parecido − referencia)", interactive=False)
 
     modo.change(lambda m: gr.update(value=METRICA_CONDICIONES if m == MODO_CONDICIONES else METRICA), modo, metrica_md)
     entradas = [modo, tipo, estacion, mes, anio, clima, t_min, t_max, fecha]
-    salidas = [resumen, top_mas, top_menos, figura, diferencias, avisos_md]
+    salidas = [*tarj, resumen, top_mas, top_menos, figura, diferencias, avisos_md]
     mes_num = {v: k for k, v in NOMBRES_MES.items()}
 
     def correr(m, ti, es, me, an, cl, tn, tx, fe):

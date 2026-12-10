@@ -15,6 +15,7 @@ import pandas as pd
 from matplotlib.figure import Figure
 
 from app import comun
+from app.pestanas import tarjetas
 from src import servicio
 
 RUTA_ERROR = Path(__file__).resolve().parents[2] / "reports" / "app" / "error_horizonte.csv"
@@ -131,30 +132,42 @@ def texto_resumen(r: dict) -> str:
             f"- **Total predicho (mismas horas):** {comun.miles(tp)} bicicletas ({(tp - tr) / tr * 100:+.1f} %)")
 
 
+def cifras(r: dict) -> list:
+    """Pares ``(valor, etiqueta)`` de las tarjetas de la semana (mismas cifras y redondeos que ``texto_resumen``)."""
+    h = r["horas"].dropna(subset=["real"])
+    rm = comun.rmsle_dia(h["real"], h["prediccion"])
+    tr, tp = float(h["real"].sum()), float(h["prediccion"].sum())
+    return [(f"{rm:.3f}", "RMSLE de la semana (error típico, 168 h)"), (comun.miles(tp), f"Total semanal predicho ({(tp - tr) / tr * 100:+.1f} %)"),
+            (comun.miles(tr), "Total semanal real (horas con registro)")]
+
+
 def _para_ui(lunes, predictor=PREDICTOR_DEFECTO):
     try:
         r = reproducir_semana(lunes, predictor)
     except ValueError as e:
-        return None, None, "", pd.DataFrame(), f"**{e}**"
-    return r["figura"], r["figura_error"], texto_resumen(r), r["tabla"], "\n".join(f"- {a}" for a in r["avisos"])
+        return (*tarjetas.tarjetas_vacias(3), None, None, "", pd.DataFrame(), f"**{e}**")
+    return (*tarjetas.html_tarjetas(cifras(r)), r["figura"], r["figura_error"], texto_resumen(r), r["tabla"], "\n".join(f"- {a}" for a in r["avisos"]))
 
 
 def construir(demo=None) -> None:
     """Arma los componentes de la pestaña dentro del ``gr.Blocks`` actual."""
+    from app.pestanas import reproducir  # el detalle de modelos no disponibles es el mismo que en «Reproducir un día real»
     gr.Markdown("Elija un **lunes del test** y vea los 7 días pronosticados en cadena frente a lo que pasó.")
-    gr.Markdown(AVISO_CADENA)
-    gr.Markdown(comun.AVISO_FIJO)
+    with gr.Accordion("Cómo leer esta pestaña", open=False):
+        gr.Markdown(AVISO_CADENA)
+        gr.Markdown(comun.AVISO_FIJO)
+        gr.Markdown(AVISO_BANDA)
     with gr.Row():
         lunes = gr.Dropdown(OPCIONES_LUNES, value=LUNES_DEFECTO, label="Lunes de inicio (2012-07-02 a 2012-12-24)")
         predictor = gr.Dropdown(servicio.predictores_disponibles(), value=PREDICTOR_DEFECTO, label="Modelo")
         boton = gr.Button("Pronosticar la semana", variant="primary")
-    if comun.aviso_despliegue_ligero():
-        gr.Markdown(comun.aviso_despliegue_ligero())
+    tarjetas.aviso_disponibilidad(bool(comun.aviso_despliegue_ligero()), reproducir.detalle_no_disponibles())
+    tarj = tarjetas.crear_tarjetas(3)
     figura = gr.Plot(label="168 horas: predicción frente a real")
-    resumen = gr.Markdown()
     tabla = gr.Dataframe(label="Por día", interactive=False)
-    gr.Markdown(AVISO_BANDA)
     figura_err = gr.Plot(label="Cómo crece el error con el horizonte")
     avisos = gr.Markdown()
-    salidas = [figura, figura_err, resumen, tabla, avisos]
+    with gr.Accordion("Resumen en texto", open=False):
+        resumen = gr.Markdown()
+    salidas = [*tarj, figura, figura_err, resumen, tabla, avisos]
     boton.click(_para_ui, [lunes, predictor], salidas)

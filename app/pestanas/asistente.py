@@ -60,13 +60,19 @@ def _para_ui(pregunta, historial, request: gr.Request = None):
 
 def construir(demo=None) -> None:
     """Arma los componentes de la pestaña dentro del ``gr.Blocks`` actual."""
-    gr.Markdown("Pregunte sobre las decisiones, resultados y el sistema del proyecto. La búsqueda es local; la redacción con Claude "
-                "solo se activa si el servicio tiene configurado su acceso (API de Anthropic o Amazon Bedrock).")
-    gr.Markdown(AVISO)
-    pregunta = gr.Textbox(label=f"Pregunta (máximo {asistente.MAX_PREGUNTA} caracteres)", max_length=asistente.MAX_PREGUNTA, lines=2,
+    gr.Markdown("Pregunte sobre las decisiones, resultados y el sistema del proyecto.")
+    gr.Markdown(AVISO, elem_classes=["aviso-discreto"])
+    with gr.Accordion("Cómo leer esta pestaña", open=False):
+        gr.Markdown("La búsqueda es local; la redacción con Claude solo se activa si el servicio tiene configurado su acceso "
+                    "(API de Anthropic o Amazon Bedrock). Sin acceso se muestran los fragmentos de la documentación con su fuente. "
+                    f"Límites de uso: {asistente.MAX_PREGUNTA} caracteres por pregunta; {asistente.LIMITE_SESION} preguntas a Claude por sesión "
+                    f"y {asistente.LIMITE_GLOBAL_MIN} por minuto en todo el servicio.")
+    # lines=1: con más de una línea, Enter inserta un salto y solo Mayús+Enter envía; con una línea Enter envía (y la caja crece hasta max_lines)
+    pregunta = gr.Textbox(label=f"Pregunta (máximo {asistente.MAX_PREGUNTA} caracteres; Enter envía)", max_length=asistente.MAX_PREGUNTA, lines=1, max_lines=4,
                           placeholder="Por ejemplo: ¿Por qué el ensamble no está en producción?")
     boton = gr.Button("Preguntar", variant="primary")
-    gr.Examples(examples=[[e] for e in EJEMPLOS], inputs=[pregunta], label="Preguntas de ejemplo (de la guía de defensa)")
+    gr.Markdown("**Preguntas de ejemplo** (de la guía de defensa; un clic la rellena y la envía)")
+    botones = [gr.Button(e, size="sm", elem_classes=["boton-ejemplo"]) for e in EJEMPLOS]
     modo = gr.Markdown()
     respuesta = gr.Markdown(label="Respuesta")
     with gr.Accordion("Fragmentos citados (fuente de la respuesta)", open=False):
@@ -75,3 +81,5 @@ def construir(demo=None) -> None:
     salidas = [respuesta, modo, fragmentos, historial]
     boton.click(_para_ui, [pregunta, historial], salidas)
     pregunta.submit(_para_ui, [pregunta, historial], salidas)
+    for e, b in zip(EJEMPLOS, botones):
+        b.click(lambda texto=e: texto, None, pregunta).then(_para_ui, [pregunta, historial], salidas)
