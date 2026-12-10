@@ -14,6 +14,11 @@ Método, sin usar el test (todas las fechas son <= 2012-06-30):
 Las semanas de un fold no se solapan; ``n_semanas`` del CSV indica cuántas entran por horizonte.
 
 Salida: ``reports/app/error_horizonte.csv`` (7 filas). Uso: ``python scripts/error_horizonte.py``
+
+Variante ``--todos`` (S7-T4, banda del simulador): igual, pero las semanas pueden empezar en CUALQUIER día de la semana (cada
+día de la validación cuya ventana de 7 días cae completa dentro del fold), no solo en lunes. Los inicios se solapan, así que
+``n_semanas`` cuenta ventanas, no semanas distintas. Salida: ``reports/app/error_horizonte_todos.csv``. Uso:
+``python scripts/error_horizonte.py --todos``. No toca ``error_horizonte.csv``.
 """
 import sys
 import warnings
@@ -34,6 +39,7 @@ from src import servicio
 from src.evaluate import ajustar, get_cv
 
 SALIDA = RAIZ / "reports" / "app" / "error_horizonte.csv"
+SALIDA_TODOS = RAIZ / "reports" / "app" / "error_horizonte_todos.csv"
 FECHA_LIMITE = pd.Timestamp("2012-06-30")  # último día de train: nada posterior se usa
 MIN_HORAS = 12                              # horas con registro mínimas para contar un día
 COLUMNAS = ["horizonte", "n_semanas", "rmsle_media", "rmsle_p10", "rmsle_p90",
@@ -44,6 +50,12 @@ def lunes_de_validacion(val_inicio: pd.Timestamp, val_fin: pd.Timestamp) -> list
     """Lunes cuya semana completa (lunes 00:00 a domingo 23:00) cae dentro de [val_inicio, val_fin]."""
     dias = pd.date_range(val_inicio.normalize(), val_fin.normalize(), freq="D")
     return [d for d in dias if d.dayofweek == 0 and d >= val_inicio and d + pd.Timedelta(days=7) - pd.Timedelta(hours=1) <= val_fin]
+
+
+def inicios_de_validacion(val_inicio: pd.Timestamp, val_fin: pd.Timestamp) -> list:
+    """Días (a las 00:00) desde los que una ventana de 7 días completa cae dentro de [val_inicio, val_fin], sea cual sea el día de la semana."""
+    dias = pd.date_range(val_inicio.normalize(), val_fin.normalize(), freq="D")
+    return [d for d in dias if d >= val_inicio and d + pd.Timedelta(days=7) - pd.Timedelta(hours=1) <= val_fin]
 
 
 def semanas_validacion(X) -> list:
@@ -83,7 +95,8 @@ def resumir(dias: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(filas, columns=COLUMNAS)
 
 
-def main() -> pd.DataFrame:
+def main(todos: bool = False) -> pd.DataFrame:
+    """Con ``todos=False`` genera ``error_horizonte.csv`` (solo lunes); con ``todos=True``, ``error_horizonte_todos.csv`` (cualquier día)."""
     pipe, X_tr, y_tr = preparar_referencia()
     assert X_tr.index.max() <= FECHA_LIMITE + pd.Timedelta(hours=23), "train debe terminar el 2012-06-30"
     lags = CONFIG["modelo_final"]["lags"]
@@ -91,17 +104,19 @@ def main() -> pd.DataFrame:
     for k, (i_tr, i_va) in enumerate(get_cv(gap=CONFIG["lgbm"]["gap_con_lags"]).split(X_tr), start=1):
         modelo = ajustar(clone(pipe), X_tr.iloc[i_tr], y_tr[i_tr], True)
         predictor = servicio.PredictorLGBM({"pipeline": modelo, "log_target": True, "lags": lags}, "evaluacion")
-        lunes = lunes_de_validacion(X_tr.index[i_va[0]], X_tr.index[i_va[-1]])
+        buscar = inicios_de_validacion if todos else lunes_de_validacion
+        lunes = buscar(X_tr.index[i_va[0]], X_tr.index[i_va[-1]])
         for d in lunes:
             assert d + pd.Timedelta(days=6) <= FECHA_LIMITE
             partes.append(medir_semana(predictor, d).assign(fold=k, lunes=d))
         print(f"fold {k}: {len(lunes)} semanas ({X_tr.index[i_va[0]].date()} a {X_tr.index[i_va[-1]].date()})")
     res = resumir(pd.concat(partes, ignore_index=True))
-    SALIDA.parent.mkdir(parents=True, exist_ok=True)
-    res.round(5).to_csv(SALIDA, index=False)
+    salida = SALIDA_TODOS if todos else SALIDA
+    salida.parent.mkdir(parents=True, exist_ok=True)
+    res.round(5).to_csv(salida, index=False)
     print(res.round(4).to_string(index=False))
     return res
 
 
 if __name__ == "__main__":
-    main()
+    main(todos="--todos" in sys.argv[1:])
