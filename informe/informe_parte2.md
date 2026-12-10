@@ -2,7 +2,7 @@
 
 **Proyecto Integrador, Parte II · Continuación del informe técnico de la Parte I** ([`informe_tecnico.pdf`](informe_tecnico.pdf))
 Equipo: Joan Marcelo Riveros Soria, Alejandro Miguel Pardo Romano y Jose Andres Manzaneda Manzaneda · Dataset: UCI *Bike Sharing Dataset* (Capital Bikeshare, Washington D.C.), fecha de acceso 17/10/2026.
-**URL de la demo: pendiente** (despliegue en Render a cargo de otro frente; guía en [`../docs/despliegue_render.md`](../docs/despliegue_render.md)).
+**URL de la demo:** <https://bike-sharing-demanda.onrender.com/> (Render, plan gratuito; guía en [`../docs/despliegue_render.md`](../docs/despliegue_render.md)). La primera visita puede tardar en despertar el servicio.
 
 > Toda cifra de este informe sale de una ficha de [`reports/decisiones.md`](../reports/decisiones.md) (fichas 25 a 35 para la Parte II), de un JSON de `reports/parte2/`, de un CSV de `reports/monitoreo/` o `reports/oof/`. Cuando una ficha cita su `run_id` de MLflow, se indica; el anexo A reúne la trazabilidad ficha, `run_id` y archivo. No se calculó ninguna métrica nueva para este documento.
 
@@ -10,7 +10,7 @@ Equipo: Joan Marcelo Riveros Soria, Alejandro Miguel Pardo Romano y Jose Andres 
 
 ## Resumen ejecutivo
 
-La Parte I dejó un LightGBM con RMSLE 0.3505 en el test (jul-dic 2012). En la Parte II se probaron redes neuronales (GRU y TCN), un modelo fundacional preentrenado (Chronos-2), ensambles, embeddings, días análogos y un monitoreo con política de actualización, y todo se integró en una app con seis pestañas funcionales, pruebas automáticas y registro de experimentos en MLflow.
+La Parte I dejó un LightGBM con RMSLE 0.3505 en el test (jul-dic 2012). En la Parte II se probaron redes neuronales (GRU y TCN), un modelo fundacional preentrenado (Chronos-2), ensambles, embeddings, días análogos y un monitoreo con política de actualización, y todo se integró en una app con seis pestañas con modelos y un asistente sobre la documentación, pruebas automáticas y registro de experimentos en MLflow.
 
 **Cifra final (test, jul-dic 2012, evaluado una sola vez con el candidato congelado antes de verlo; ficha 35):**
 
@@ -151,11 +151,11 @@ La app (`app/app.py`, Gradio) solo arma las pestañas; la lógica de modelos viv
 | 5 | Días parecidos | Descriptivo / análogos | Filtros, rankings y comparación de un día con sus parecidos (en demanda o en condiciones). |
 | 6 | Monitoreo | Evaluación (precalculado) | Simulación diaria del test: métricas, alarmas, Sandy y reentrenamiento mensual. |
 
-Estado frente al plan: la séptima pestaña, «Asistente» (RAG, extra, sección 5), está implementada; funciona sin clave en modo «solo búsqueda» y con Claude Haiku 5.5 cuando el servicio tiene `ANTHROPIC_API_KEY`. La app tiene **seis pestañas con modelos y una de asistente**.
+Estado frente al plan: la séptima pestaña, «Asistente» (RAG, extra, sección 5), está implementada; funciona sin clave en modo «solo búsqueda» y con Claude Haiku 5.5 cuando el servicio tiene credenciales (API de Anthropic con `ANTHROPIC_API_KEY`, o Amazon Bedrock con credenciales de AWS). La app tiene **seis pestañas con modelos y una de asistente**.
 
 **Detalles del simulador.** `src/clima.py` convierte el ingreso por día (condición, temperatura mínima y máxima, humedad, viento) en 24 horas con la curva diurna típica del dataset; `atemp` se estima por regresión lineal sobre temperatura, humedad y viento (R² 0.977); los feriados de EE. UU. de 2013 se marcan automáticamente. La banda es `predicción × (1 ± error medio del total diario)` por día de horizonte (error del total en validación: 0.164 en el día 1, 0.183 en el 2 y entre 0.188 y 0.195 del día 3 al 7; sesgo del total entre −0.108 y −0.121), calculada con ventanas de 7 días que empiezan en cualquier día de la validación (`reports/app/error_horizonte_todos.csv`). Es el **error típico, no un intervalo de confianza**, y el sesgo es negativo (el modelo se queda corto cerca de −11 %); la revisión del PO pidió cambiar la banda simétrica por una asimétrica con cuantiles del error firmado, **pendiente** (S8-T4). El aviso visible es: «Estamos simulando que hoy es 31/12/2012 para tener datos en los cuales basarnos», y se advierte que los últimos 14 días del historial son fiestas de fin de año.
 
-**Despliegue.** El plan preveía un Space de Hugging Face, pero la cuenta gratuita no permitía crearlo (exigía plan PRO); el profesor autorizó otro hosting y el despliegue se hace en **Render** (guía en `docs/despliegue_render.md`, a cargo de otro frente). Los modelos sí se publicaron en el model repo de Hugging Face. **URL de la demo: pendiente.** La app gratuita se duerme tras inactividad, por eso el [guion de demo](../docs/guion_demo_parte2.md) incluye un plan B local.
+**Despliegue.** El plan preveía un Space de Hugging Face, pero la cuenta gratuita no permitía crearlo (exigía plan PRO); el profesor autorizó otro hosting y el despliegue se hace en **Render** (guía en `docs/despliegue_render.md`). Los modelos se publican en el model repo de Hugging Face y la app los descarga al arrancar. **URL de la demo:** <https://bike-sharing-demanda.onrender.com/>. La app gratuita se duerme tras inactividad, por eso el [guion de demo](../docs/guion_demo_parte2.md) incluye un plan B local.
 
 ---
 

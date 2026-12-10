@@ -331,10 +331,10 @@ Actualizar esta tabla al tomar y al terminar cada tarea (estado: pendiente, en c
 | S7-T2 | hecho | agente | `parte2/S7-T2-explorador`, `parte2/S7-T2b-condiciones` | Modos «demanda» y «condiciones» (análogos de la ficha 32) |
 | S7-T3 | hecho | agente | `parte2/S7-T3-monitoreo` | Ficha 33. Alarma de error RMSLE > 0.475 durante 3 días; PSI solo informativo (> 0.60). Reentrenar cada mes: −1.0 %. Sandy no dispara la alarma |
 | S7-T4 | hecho | agente | `parte2/S7-T4-simulador` | Simulador con `src/clima.py`, feriados 2013, banda por horizonte desde cualquier día (`error_horizonte_todos.csv`). Pendiente S8: banda asimétrica (sesgo −11 %) |
-| S7-T5 | pendiente | | | Extra |
+| S7-T5 | hecho | agente | `parte2/S7-T5-asistente`, `parte2/S7-T5-bedrock` | Asistente RAG: BM25 local (acierto@5 82 %) + Claude Haiku 5.5 vía Anthropic o Amazon Bedrock; sin credenciales, solo búsqueda |
 | S8-T1 | hecho | PO | `parte2/S8-T1-congelar` | Ficha 34. Evaluación: C = lgbm_semillas + chronos2 + tcn (0.3482). Producción: LightGBM |
 | S8-T2 | hecho | agente | `parte2/S8-T2-test-final` | Ficha 35. Test una sola vez: C 0.3103 vs Parte I 0.3505 (IC95 de la diferencia [−0.050, −0.030]); lgbm_semillas 0.3468 |
-| S8-T3 | pendiente | | | |
-| S8-T4 | pendiente | | | |
+| S8-T3 | hecho | agente/usuario | `parte2/S8-T4-render` | Producción LightGBM (ficha 34); modelos publicados en el model repo de Hugging Face |
+| S8-T4 | en curso | agente/usuario | `parte2/S8-T4-render` | Render (Blueprint `render.yaml`), requisitos sin torch, banda asimétrica. URL: https://bike-sharing-demanda.onrender.com/ . Falta la verificación en vivo |
 | S8-T5 | pendiente | | | |
-| S8-T6 | pendiente | | | |
+| S8-T6 | hecho | agente | `parte2/S8-T6-informe` | Informe Parte II, 35 preguntas de defensa, guion de demo, README |
