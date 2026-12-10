@@ -1,0 +1,446 @@
+{
+ "final": {
+  "k": 5,
+  "n_preguntas_evaluadas": 28,
+  "n_preguntas_total": 35,
+  "acierto_at_1": 0.2857,
+  "acierto_at_5": 0.8214,
+  "aciertos_at_1": 8,
+  "aciertos_at_5": 23,
+  "filas": [
+   {
+    "id": "pregunta-1",
+    "pregunta": "¿Cuál es el resultado final de la Parte II y cuánto mejora a la Parte I?",
+    "fichas": [
+     35
+    ],
+    "rango_primer_acierto": 2,
+    "recuperados": [
+     "decisiones-convenciones-de-las-fichas-de-la-parte-ii-sprints-5-a-8",
+     "ficha-35-p4",
+     "readme-11",
+     "ficha-25-p2",
+     "ficha-30-p5"
+    ]
+   },
+   {
+    "id": "pregunta-2",
+    "pregunta": "¿Cómo sabemos que no se eligió el modelo mirando el test?",
+    "fichas": [
+     34,
+     35
+    ],
+    "rango_primer_acierto": 2,
+    "recuperados": [
+     "informe-2",
+     "ficha-34-p2",
+     "ficha-14-p3",
+     "ficha-33-p1",
+     "ficha-32-p2"
+    ]
+   },
+   {
+    "id": "pregunta-4",
+    "pregunta": "¿Qué tan fiable es la cifra de validación?",
+    "fichas": [
+     34,
+     35
+    ],
+    "rango_primer_acierto": 5,
+    "recuperados": [
+     "readme-6",
+     "ficha-32-p5",
+     "ficha-22-p2",
+     "ficha-30-p5",
+     "ficha-34-p1"
+    ]
+   },
+   {
+    "id": "pregunta-5",
+    "pregunta": "El test es una sola muestra de seis meses: ¿alcanza?",
+    "fichas": [
+     35
+    ],
+    "rango_primer_acierto": 2,
+    "recuperados": [
+     "readme-2",
+     "ficha-35-p4",
+     "informe-12-p1",
+     "informe-3-p3",
+     "informe-1"
+    ]
+   },
+   {
+    "id": "pregunta-6",
+    "pregunta": "¿Por qué la TCN sola sale mejor en test (0.3036) y no se eligió?",
+    "fichas": [
+     34,
+     35
+    ],
+    "rango_primer_acierto": 2,
+    "recuperados": [
+     "informe-3-p3",
+     "ficha-35-p5",
+     "ficha-35-p3",
+     "ficha-32-p2",
+     "ficha-35-p1"
+    ]
+   },
+   {
+    "id": "pregunta-7",
+    "pregunta": "¿Por qué el ensamble no está en producción?",
+    "fichas": [
+     34
+    ],
+    "rango_primer_acierto": 2,
+    "recuperados": [
+     "informe-1",
+     "ficha-34-p2",
+     "informe-5-p1",
+     "informe-14-p2",
+     "informe-9-p1"
+    ]
+   },
+   {
+    "id": "pregunta-8",
+    "pregunta": "¿Por qué la GRU no supera a LightGBM?",
+    "fichas": [
+     27
+    ],
+    "rango_primer_acierto": 2,
+    "recuperados": [
+     "informe-3-p1",
+     "ficha-27-p4",
+     "ficha-28-p4",
+     "ficha-27-p5",
+     "ficha-32-p1"
+    ]
+   },
+   {
+    "id": "pregunta-9",
+    "pregunta": "¿Y la TCN? ¿Por qué se usó entonces?",
+    "fichas": [
+     28,
+     30
+    ],
+    "rango_primer_acierto": null,
+    "recuperados": [
+     "ficha-24-p2",
+     "readme-6",
+     "informe-14-p1",
+     "informe-5-p1",
+     "ficha-24-p1"
+    ]
+   },
+   {
+    "id": "pregunta-10",
+    "pregunta": "¿Qué aporta Chronos-2 si por sí solo es peor?",
+    "fichas": [
+     29,
+     30
+    ],
+    "rango_primer_acierto": 1,
+    "recuperados": [
+     "ficha-29-p4",
+     "informe-3-p2",
+     "ficha-30-p3",
+     "informe-3-p1",
+     "ficha-30-p5"
+    ]
+   },
+   {
+    "id": "pregunta-11",
+    "pregunta": "¿Los embeddings aprendidos sirvieron?",
+    "fichas": [
+     31
+    ],
+    "rango_primer_acierto": 1,
+    "recuperados": [
+     "ficha-31-p6",
+     "ficha-31-p5",
+     "ficha-27-p2",
+     "informe-4-p1",
+     "readme-2"
+    ]
+   },
+   {
+    "id": "pregunta-12",
+    "pregunta": "¿Por qué el clustering de la GRU tiene silueta 0.588 y no se usó?",
+    "fichas": [
+     31
+    ],
+    "rango_primer_acierto": 1,
+    "recuperados": [
+     "ficha-31-p3",
+     "informe-4-p1",
+     "ficha-31-p4",
+     "ficha-31-p1",
+     "ficha-31-p5"
+    ]
+   },
+   {
+    "id": "pregunta-13",
+    "pregunta": "¿Por qué los análogos quedaron solo como respaldo parcial y no como el respaldo del sistema?",
+    "fichas": [
+     32
+    ],
+    "rango_primer_acierto": 1,
+    "recuperados": [
+     "ficha-32-p4",
+     "ficha-32-p5",
+     "informe-9-p1",
+     "informe-6-p2",
+     "informe-9-p2"
+    ]
+   },
+   {
+    "id": "pregunta-14",
+    "pregunta": "¿Cómo se evitó la fuga de datos en análogos y embeddings?",
+    "fichas": [
+     31,
+     32
+    ],
+    "rango_primer_acierto": 2,
+    "recuperados": [
+     "readme-14",
+     "ficha-31-p2",
+     "informe-9-p2",
+     "informe-4-p2",
+     "informe-1"
+    ]
+   },
+   {
+    "id": "pregunta-15",
+    "pregunta": "¿Por qué se usó el calendario y no el autoencoder si el autoencoder es «más avanzado»?",
+    "fichas": [
+     32
+    ],
+    "rango_primer_acierto": 1,
+    "recuperados": [
+     "ficha-32-p5",
+     "ficha-32-p3",
+     "ficha-31-p5",
+     "ficha-32-p4",
+     "ficha-31-p4"
+    ]
+   },
+   {
+    "id": "pregunta-16",
+    "pregunta": "¿Por qué se descartó el retuning con Optuna si da la mejor cifra de LightGBM (0.3661)?",
+    "fichas": [
+     25,
+     26
+    ],
+    "rango_primer_acierto": 1,
+    "recuperados": [
+     "ficha-26-p3",
+     "ficha-26-p2",
+     "ficha-26-p1",
+     "informe-5-p2",
+     "ficha-27-p2"
+    ]
+   },
+   {
+    "id": "pregunta-17",
+    "pregunta": "¿Por qué promedio simple y no pesos optimizados en el ensamble?",
+    "fichas": [
+     30
+    ],
+    "rango_primer_acierto": 1,
+    "recuperados": [
+     "ficha-30-p1",
+     "ficha-29-p4",
+     "informe-3-p2",
+     "ficha-30-p2",
+     "ficha-25-p1"
+    ]
+   },
+   {
+    "id": "pregunta-18",
+    "pregunta": "¿Dónde falla el ensamble?",
+    "fichas": [
+     35
+    ],
+    "rango_primer_acierto": null,
+    "recuperados": [
+     "ficha-30-p4",
+     "readme-1",
+     "ficha-20-p1",
+     "ficha-25-p2",
+     "ficha-30-p6"
+    ]
+   },
+   {
+    "id": "pregunta-19",
+    "pregunta": "¿Qué pasó con Sandy y el ensamble?",
+    "fichas": [
+     33,
+     35
+    ],
+    "rango_primer_acierto": 3,
+    "recuperados": [
+     "readme-16",
+     "readme-2",
+     "ficha-35-p4",
+     "informe-3-p3",
+     "informe-7-p1"
+    ]
+   },
+   {
+    "id": "pregunta-20",
+    "pregunta": "¿El clima observado no es hacer trampa?",
+    "fichas": [
+     23,
+     29,
+     35
+    ],
+    "rango_primer_acierto": 5,
+    "recuperados": [
+     "ficha-34-p3",
+     "ficha-24-p2",
+     "informe-12-p2",
+     "informe-7-p1",
+     "ficha-35-p4"
+    ]
+   },
+   {
+    "id": "pregunta-21",
+    "pregunta": "¿Cuánto mejora el ensamble en bicicletas?",
+    "fichas": [
+     35
+    ],
+    "rango_primer_acierto": 5,
+    "recuperados": [
+     "informe-3-p2",
+     "ficha-25-p2",
+     "readme-6",
+     "ficha-30-p2",
+     "ficha-35-p4"
+    ]
+   },
+   {
+    "id": "pregunta-24",
+    "pregunta": "¿Por qué Render y no Hugging Face?",
+    "fichas": [
+     34
+    ],
+    "rango_primer_acierto": null,
+    "recuperados": [
+     "readme-9",
+     "informe-7-p2",
+     "informe-9-p1",
+     "informe-5-p1",
+     "readme-12-p1"
+    ]
+   },
+   {
+    "id": "pregunta-26",
+    "pregunta": "¿Qué pasa si faltan los lags?",
+    "fichas": [
+     23,
+     32,
+     35
+    ],
+    "rango_primer_acierto": 1,
+    "recuperados": [
+     "ficha-32-p1",
+     "ficha-14-p1",
+     "ficha-32-p5",
+     "informe-9-p1",
+     "informe-5-p1"
+    ]
+   },
+   {
+    "id": "pregunta-28",
+    "pregunta": "¿Cómo funciona el monitoreo?",
+    "fichas": [
+     33
+    ],
+    "rango_primer_acierto": 3,
+    "recuperados": [
+     "readme-9",
+     "informe-7-p1",
+     "ficha-33-p1",
+     "informe-8-p2",
+     "ficha-33-p3"
+    ]
+   },
+   {
+    "id": "pregunta-29",
+    "pregunta": "¿Por qué el PSI no sirve como alarma?",
+    "fichas": [
+     33
+    ],
+    "rango_primer_acierto": 2,
+    "recuperados": [
+     "informe-8-p2",
+     "ficha-33-p1",
+     "informe-8-p1",
+     "ficha-33-p2",
+     "ficha-33-p3"
+    ]
+   },
+   {
+    "id": "pregunta-30",
+    "pregunta": "¿El reentrenamiento mensual vale la pena?",
+    "fichas": [
+     33
+    ],
+    "rango_primer_acierto": 2,
+    "recuperados": [
+     "informe-8-p2",
+     "ficha-33-p3",
+     "readme-11",
+     "ficha-33-p1",
+     "informe-12-p1"
+    ]
+   },
+   {
+    "id": "pregunta-31",
+    "pregunta": "¿El umbral 0.475 no se calibró con el test?",
+    "fichas": [
+     23,
+     33
+    ],
+    "rango_primer_acierto": 4,
+    "recuperados": [
+     "informe-12-p1",
+     "informe-8-p2",
+     "informe-8-p1",
+     "ficha-33-p1",
+     "ficha-23-p1"
+    ]
+   },
+   {
+    "id": "pregunta-32",
+    "pregunta": "¿Qué es la pestaña «Asistente» y cómo se controla su costo?",
+    "fichas": [
+     32
+    ],
+    "rango_primer_acierto": null,
+    "recuperados": [
+     "informe-7-p1",
+     "informe-6-p1",
+     "readme-9",
+     "ficha-30-p5",
+     "ficha-30-p2"
+    ]
+   },
+   {
+    "id": "pregunta-33",
+    "pregunta": "¿Qué parte de la app usa el ensamble?",
+    "fichas": [
+     34
+    ],
+    "rango_primer_acierto": null,
+    "recuperados": [
+     "ficha-30-p6",
+     "readme-9",
+     "informe-5-p1",
+     "informe-9-p1",
+     "informe-9-p2"
+    ]
+   }
+  ]
+ }
+}

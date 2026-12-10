@@ -116,7 +116,7 @@ Todo modelo evaluado guarda `reports/oof/<modelo>.csv` (versionado en Git) con `
 
 ## Demo (Gradio)
 
-La app (`app/app.py`) tiene **seis pestañas**: «Reproducir un día real», «Próxima semana», «Simulador: después del dataset» (modelo de producción), «¿Y si el clima cambia?», «Monitoreo» y «Días parecidos». Solo usa `src/servicio.py` y tablas precalculadas (`reports/app/`, `reports/monitoreo/`). El asistente RAG del plan (extra, tarea S7-T5) no se implementó. En local, con los modelos generados:
+La app (`app/app.py`) tiene **seis pestañas con modelos**: «Reproducir un día real», «Próxima semana», «Simulador: después del dataset» (modelo de producción), «¿Y si el clima cambia?», «Monitoreo» y «Días parecidos». Solo usa `src/servicio.py` y tablas precalculadas (`reports/app/`, `reports/monitoreo/`). Una séptima pestaña, «Asistente» (extra, S7-T5), responde preguntas sobre la documentación con búsqueda BM25 local (`src/rag/`) y, si el servicio tiene la variable `ANTHROPIC_API_KEY`, con redacción de Claude Haiku 5.5; sin clave funciona en modo «solo búsqueda». En local, con los modelos generados:
 
 ```bash
 python scripts/entrenar_evaluacion.py                 # models/lgbm_final.joblib (el CI hace lo mismo)

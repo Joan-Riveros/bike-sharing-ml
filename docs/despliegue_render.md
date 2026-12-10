@@ -35,6 +35,21 @@ más de 240 MB bajo el límite de 512 MB.
 3. **Código en GitHub.** La rama `main` debe contener `render.yaml`, `requirements-render.txt` y `app/` (es decir, haber hecho merge
    de la rama `parte2/S8-T4-render`).
 
+## Activar el asistente con Claude (opcional)
+
+La pestaña «Asistente» busca en la documentación del proyecto (índice local, sin costo). Si además quiere que **Claude Haiku 5.5**
+redacte la respuesta a partir de los fragmentos encontrados, haga lo siguiente. **Sin la clave el asistente funciona igual, en modo
+«solo búsqueda»** (muestra los fragmentos con su fuente); nunca se cae.
+
+1. Entre a la Consola de Claude (<https://console.anthropic.com>) y cree una clave: *Settings > API Keys > Create Key*. Cópiela una sola vez.
+2. **Fije un límite de gasto mensual** en la misma Consola (*Settings > Limits*, o *Billing* según la versión del panel) antes de pegar
+   la clave: la URL de Render es pública y cualquiera puede preguntar. La app ya limita la pregunta a 500 caracteres, 20 preguntas por
+   sesión y 10 por minuto en todo el servicio, pero el límite de la Consola es la protección que no depende del código.
+3. En Render, en *Environment*, agregue `ANTHROPIC_API_KEY` con esa clave (con el Blueprint, Render la pide al aplicar porque está declarada
+   sin valor, `sync: false`). Guarde y reinicie el servicio. No la escriba en el repositorio, en `render.yaml` ni en el chat.
+4. Compruebe en la pestaña «Asistente» que el indicador diga «con Claude Haiku 5.5». Si dice «solo búsqueda» con el aviso de que la
+   clave no es válida, vuelva a crearla; si dice que no hay clave, revise el nombre de la variable.
+
 ## Crear el servicio
 
 ### Opción A: desde el Blueprint (recomendada)
