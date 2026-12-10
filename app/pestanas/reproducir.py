@@ -5,6 +5,7 @@ import gradio as gr
 import pandas as pd
 
 from app import comun
+from app.pestanas import tarjetas
 from src import servicio
 
 
@@ -21,10 +22,15 @@ def extras_disponibles() -> list:
     return [e for e, n in EXTRAS.items() if n in ok]
 
 
-def texto_no_disponibles() -> str:
+def detalle_no_disponibles() -> str:
     """Una línea por modelo extra que no se puede ofrecer, con el motivo; cadena vacía si están todos."""
     motivos = servicio.motivos_no_disponibles("evaluacion")
-    lista = "\n".join(f"- **{e}** no disponible: {motivos[n]}" for e, n in EXTRAS.items() if n in motivos)
+    return "\n".join(f"- **{e}** no disponible: {motivos[n]}" for e, n in EXTRAS.items() if n in motivos)
+
+
+def texto_no_disponibles() -> str:
+    """Aviso de despliegue y, debajo, el detalle de motivos; cadena vacía si están todos los modelos."""
+    lista = detalle_no_disponibles()
     return f"{comun.aviso_despliegue_ligero()}\n\n{lista}" if lista else ""
 
 
@@ -102,35 +108,45 @@ def texto_metricas(m: dict) -> str:
             f"- **Diferencia (predicho frente a real, mismas horas):** {dif}")
 
 
+def cifras(m: dict) -> list:
+    """Pares ``(valor, etiqueta)`` de las tarjetas del día (mismas cifras y redondeos que ``texto_metricas``)."""
+    dif = "sin datos" if pd.isna(m["dif_pct"]) else f"{m['dif_pct']:+.1f} %"
+    rmsle = "sin datos" if pd.isna(m["rmsle"]) else f"{m['rmsle']:.3f}"
+    return [(rmsle, "RMSLE del día"), (comun.miles(m["total_predicho"]), "Total predicho (24 h)"),
+            (comun.miles(m["total_real"]), f"Total real ({m['horas_con_registro']} h con registro)"), (dif, "Diferencia predicho frente a real")]
+
+
 def _para_ui(fecha, extras=()):
     try:
         r = reproducir_dia(fecha, extras or ())
     except ValueError as e:
-        return None, "", pd.DataFrame(), pd.DataFrame(), f"**{e}**"
-    return r["figura"], texto_metricas(r["metricas"]), r["comparacion"], r["tabla"], "\n".join(f"- {a}" for a in r["avisos"])
+        return (*tarjetas.tarjetas_vacias(4), None, "", pd.DataFrame(), pd.DataFrame(), f"**{e}**")
+    return (*tarjetas.html_tarjetas(cifras(r["metricas"])), r["figura"], texto_metricas(r["metricas"]), r["comparacion"], r["tabla"],
+            "\n".join(f"- {a}" for a in r["avisos"]))
 
 
 def construir(demo=None) -> None:
     """Arma los componentes de la pestaña dentro del ``gr.Blocks`` actual."""
     gr.Markdown("Elija un día del test (2012-07-01 a 2012-12-31) y compare lo que el modelo predice con lo que pasó. "
                 "Puede superponer otros modelos a la curva de LightGBM.")
-    gr.Markdown(comun.AVISO_FIJO)
+    with gr.Accordion("Cómo leer esta pestaña", open=False):
+        gr.Markdown(comun.AVISO_FIJO)
+        gr.Markdown(NOTA_ENSAMBLE)
     with gr.Row():
         fecha = gr.DateTime(label="Fecha (AAAA-MM-DD)", include_time=False, type="string", value=comun.EJEMPLOS["Día normal"])
         boton = gr.Button("Reproducir", variant="primary")
     extras = gr.CheckboxGroup(extras_disponibles(), value=[], label="Superponer modelos")
-    if texto_no_disponibles():
-        gr.Markdown(texto_no_disponibles())
-    with gr.Row():
-        botones = {nombre: gr.Button(nombre, size="sm") for nombre in comun.EJEMPLOS}
+    tarjetas.aviso_disponibilidad(bool(comun.aviso_despliegue_ligero()), detalle_no_disponibles())
+    botones = tarjetas.botones_ejemplo(comun.EJEMPLOS)
+    tarj = tarjetas.crear_tarjetas(4)
     figura = gr.Plot(label="Predicción frente a real")
-    metricas = gr.Markdown()
-    comparacion = gr.Dataframe(label="RMSLE del día por modelo", interactive=False)
     avisos = gr.Markdown()
-    tabla = gr.Dataframe(label="Hora por hora", interactive=False)
-    gr.Markdown(NOTA_ENSAMBLE)
+    comparacion = gr.Dataframe(label="RMSLE del día por modelo", interactive=False)
+    with gr.Accordion("Detalle del día y tabla hora por hora", open=False):
+        metricas = gr.Markdown()
+        tabla = gr.Dataframe(label="Hora por hora", interactive=False)
     entradas = [fecha, extras]
-    salidas = [figura, metricas, comparacion, tabla, avisos]
+    salidas = [*tarj, figura, metricas, comparacion, tabla, avisos]
     boton.click(_para_ui, entradas, salidas)
     extras.change(_para_ui, entradas, salidas)
     for nombre, b in botones.items():

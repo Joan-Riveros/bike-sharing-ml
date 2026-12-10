@@ -5,6 +5,7 @@ import gradio as gr
 import pandas as pd
 
 from app import comun
+from app.pestanas import tarjetas
 from src import servicio
 
 BLOQUES = (("Madrugada (0-5 h)", 0, 5), ("Mañana (6-11 h)", 6, 11), ("Tarde (12-17 h)", 12, 17), ("Noche (18-23 h)", 18, 23))
@@ -87,15 +88,25 @@ def simular(fecha, bloques=(0, 0, 0, 0), d_temp=0.0, d_hum=0.0, d_viento=0.0) ->
             "figura": fig, "avisos": avisos}
 
 
+def _signo(r: dict) -> str:
+    return "sin cambio" if not r["delta_total"] else f"{r['delta_total']:+,.0f}".replace(",", " ") + f" bicicletas ({r['delta_pct']:+.1f} %)"
+
+
+def cifras(r: dict) -> list:
+    """Pares ``(valor, etiqueta)`` de las tarjetas del escenario (mismas cifras y redondeos que el texto)."""
+    cambio = "sin cambio" if not r["delta_total"] else f"{r['delta_total']:+,.0f}".replace(",", " ") + f" ({r['delta_pct']:+.1f} %)"
+    return [(comun.miles(r["original"].sum()), "Total original (bicicletas)"), (comun.miles(r["modificada"].sum()), "Total modificado (bicicletas)"),
+            (cambio, "Cambio total")]
+
+
 def _para_ui(fecha, b0, b1, b2, b3, d_temp, d_hum, d_viento):
     try:
         r = simular(fecha, (b0, b1, b2, b3), d_temp, d_hum, d_viento)
     except ValueError as e:
-        return None, "", pd.DataFrame(), f"**{e}**"
-    signo = "sin cambio" if not r["delta_total"] else f"{r['delta_total']:+,.0f}".replace(",", " ") + f" bicicletas ({r['delta_pct']:+.1f} %)"
+        return (*tarjetas.tarjetas_vacias(3), None, "", pd.DataFrame(), f"**{e}**")
     texto = (f"- **Total original:** {comun.miles(r['original'].sum())} bicicletas\n- **Total modificado:** {comun.miles(r['modificada'].sum())} bicicletas\n"
-             f"- **Cambio total:** {signo}\n\n{r['resumen']}")
-    return r["figura"], texto, r["tabla"], "\n".join(f"- {a}" for a in r["avisos"])
+             f"- **Cambio total:** {_signo(r)}\n\n{r['resumen']}")
+    return (*tarjetas.html_tarjetas(cifras(r)), r["figura"], texto, r["tabla"], "\n".join(f"- {a}" for a in r["avisos"]))
 
 
 def _plantilla(nombre):
@@ -106,27 +117,29 @@ def _plantilla(nombre):
 def construir(demo=None) -> None:
     """Arma los componentes de la pestaña dentro del ``gr.Blocks`` actual."""
     gr.Markdown("Parta de un día real del test y cambie **solo el clima**: el historial de demanda es el mismo en las dos curvas.")
-    gr.Markdown(comun.AVISO_FIJO)
+    with gr.Accordion("Cómo leer esta pestaña", open=False):
+        gr.Markdown(comun.AVISO_FIJO)
+        gr.Markdown("Los valores se limitan al rango de entrenamiento: temperatura 0.8 a 41 °C, sensación térmica 0 a 50 °C, "
+                    "humedad 0 a 100 %, viento 0 a 57 km/h.")
     with gr.Row():
         fecha = gr.DateTime(label="Fecha (AAAA-MM-DD)", include_time=False, type="string", value=comun.EJEMPLOS["Día normal"])
         plantilla = gr.Dropdown(list(PLANTILLAS), value="Personalizado", label="Plantilla de clima")
-    with gr.Row():
-        botones = {nombre: gr.Button(nombre, size="sm") for nombre in comun.EJEMPLOS}
+    botones = tarjetas.botones_ejemplo(comun.EJEMPLOS)
     with gr.Row():
         bloques = [gr.Dropdown(OPCIONES_CLIMA, value=0, label=nombre) for nombre, _, _ in BLOQUES]
     with gr.Row():
         d_temp = gr.Slider(-15, 15, value=0, step=0.5, label="Δ temperatura (°C)")
         d_hum = gr.Slider(-50, 50, value=0, step=5, label="Δ humedad (puntos %)")
         d_viento = gr.Slider(-20, 30, value=0, step=1, label="Δ viento (km/h)")
-    gr.Markdown("Los valores se limitan al rango de entrenamiento: temperatura 0.8 a 41 °C, sensación térmica 0 a 50 °C, "
-                "humedad 0 a 100 %, viento 0 a 57 km/h.")
     boton = gr.Button("Simular", variant="primary")
+    tarj = tarjetas.crear_tarjetas(3)
     figura = gr.Plot(label="Original frente a modificada")
-    resumen = gr.Markdown()
     avisos = gr.Markdown()
     tabla = gr.Dataframe(label="Horas con más cambio", interactive=False)
+    with gr.Accordion("Resumen en texto y ajuste aplicado", open=False):
+        resumen = gr.Markdown()
     entradas = [fecha, *bloques, d_temp, d_hum, d_viento]
-    salidas = [figura, resumen, tabla, avisos]
+    salidas = [*tarj, figura, resumen, tabla, avisos]
     boton.click(_para_ui, entradas, salidas)
     plantilla.change(_plantilla, plantilla, [*bloques, d_temp, d_hum, d_viento]).then(_para_ui, entradas, salidas)
     for nombre, b in botones.items():
