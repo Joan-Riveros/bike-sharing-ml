@@ -1,8 +1,9 @@
-# Bike Sharing Demand — Proyecto Integrador, Parte I
+# Bike Sharing Demand — Proyecto Integrador, Partes I y II
 
 Predicción de la demanda horaria de bicicletas compartidas (Capital Bikeshare, Washington D.C.) con regresión supervisada sobre datos tabulares con estructura temporal. Metodología CRISP-DM. Equipo: Joan Marcelo Riveros Soria, Alejandro Miguel Pardo Romano y Jose Andres Manzaneda Manzaneda.
 
-- Plan metodológico: [`project_plan_crisp_dm.md`](docs/project_plan_crisp_dm.md) · Reparto de sprints: [`plan_sprints.md`](docs/plan_sprints.md) · Registro de decisiones y pruebas: [`reports/decisiones.md`](reports/decisiones.md).
+- Plan metodológico: [`project_plan_crisp_dm.md`](docs/project_plan_crisp_dm.md) · Reparto de sprints: [`plan_sprints.md`](docs/plan_sprints.md) (Parte I) y [`plan_sprints_parte2.md`](docs/plan_sprints_parte2.md) (Parte II) · Registro de decisiones y pruebas: [`reports/decisiones.md`](reports/decisiones.md).
+- **Parte II:** informe [`informe/informe_parte2.pdf`](informe/informe_parte2.pdf) (fuente: [`informe_parte2.md`](informe/informe_parte2.md)) · preguntas de defensa [`docs/preguntas_defensa_parte2.md`](docs/preguntas_defensa_parte2.md) · guion de demo [`docs/guion_demo_parte2.md`](docs/guion_demo_parte2.md) · despliegue en Render [`docs/despliegue_render.md`](docs/despliegue_render.md) · **URL de la demo: pendiente.**
 
 ## Resultado en una página
 
@@ -15,6 +16,18 @@ Predicción de la demanda horaria de bicicletas compartidas (Capital Bikeshare, 
 | Baseline (media por hora y tipo de día) en test | 0.5999 (el modelo final lo mejora 41.6 %) |
 
 Lo que hay que saber antes de usarlo: tiende a **subestimar** la demanda (−6.9 % en el total diario), falla más en **clima adverso, feriados y madrugada**, y **depende de los lags**: sin ningún lag disponible predice un 85 % menos. Los lags no mejoraron a LightGBM en el test de verano (0.3463 sin lags frente a 0.3505), aunque sí ayudaron en la validación y en nov–dic. Detalle en las fichas 22 y 23.
+
+## Resultado de la Parte II (deep learning, MLOps, recuperación y demo)
+
+Se probaron GRU y TCN (PyTorch), Chronos-2 sin reentrenar, ensambles, embeddings, días análogos, monitoreo con política de actualización y una app de seis pestañas. Todo bajo el mismo protocolo de validación temporal y registrado en MLflow; cada ficha (25 a 35) cita su `run_id`.
+
+| Evaluación (RMSLE) | Validación | Test (jul–dic 2012, una sola vez) |
+| :--- | :---: | :---: |
+| LightGBM de la Parte I | 0.3732 | 0.3505 |
+| LightGBM de 5 semillas | 0.3684 | 0.3468 |
+| **Ensamble C** (LightGBM de 5 semillas + Chronos-2 + TCN) | 0.3482 | **0.3103** (RMSE 57.50 · MAE 35.56 · R² 0.9315) |
+
+La diferencia del ensamble frente a la Parte I en test es −0.0401 con IC95 [−0.0502, −0.0304] (ficha 35). **Producción: LightGBM**, no el ensamble: Chronos-2 no puede pronosticar 2013 y el ensamble no cabe en 512 MB (ficha 34). Resultados negativos documentados: la GRU (0.4190 a 0.4563) y la TCN sola (0.4031) no superan a LightGBM en validación; los embeddings aprendidos no mejoraron los días análogos y los análogos no superan al LightGBM sin lags como respaldo (fichas 27, 28, 31 y 32). Limitaciones: clima observado como pronóstico, una sola muestra de seis meses, Navidad, feriados y Sandy. Detalle en el [informe de la Parte II](informe/informe_parte2.md).
 
 ## Datos
 
@@ -53,6 +66,8 @@ Los notebooks y scripts se ejecutan **desde la raíz del repositorio o desde `no
 | 10 | `09_demostracion_prediccion.ipynb` | Demostración ilustrativa de `predict.py`: dos días reales, escenario «mañana» sintético, caso sin historial y una semana día a día (carga el modelo del notebook 07; no lo regenera) | < 1 min |
 
 **Informe técnico:** el PDF entregable está en [`informe/informe_tecnico.pdf`](informe/informe_tecnico.pdf). El texto fuente es `reports/joan/informe_tecnico.md` (junto a su versión Word, `informe_tecnico.docx`); el PDF y el Word se regeneran con `python scripts/exportar_informe.py` (solo Windows con Edge y Word instalados; no instala nada).
+
+**Informe de la Parte II:** el texto fuente es `informe/informe_parte2.md`; el PDF `informe/informe_parte2.pdf` se generó con el mismo método de `scripts/exportar_informe.py` (Markdown a HTML con `mistune` y PDF con Edge), apuntando al archivo de la Parte II.
 
 **Camino mínimo** para obtener el modelo final y su validación: ejecutar `07` y luego `08` (necesitan `data/raw/` y `reports/jose/automl_config.json`, que viaja con el repositorio). `models/` y `data/processed/` están en `.gitignore` y se regeneran con los notebooks.
 
@@ -101,13 +116,39 @@ Todo modelo evaluado guarda `reports/oof/<modelo>.csv` (versionado en Git) con `
 
 ## Demo (Gradio)
 
-La app (`app/app.py`) tiene dos pestañas con el modelo de evaluación: «Reproducir un día real» y «¿Y si el clima cambia?» (días del test, que el modelo nunca vio). Solo usa `src/servicio.py`. En local, con los modelos generados (`models/lgbm_final.joblib` y `models/prod/lgbm.joblib`):
+La app (`app/app.py`) tiene **seis pestañas**: «Reproducir un día real», «Próxima semana», «Simulador: después del dataset» (modelo de producción), «¿Y si el clima cambia?», «Monitoreo» y «Días parecidos». Solo usa `src/servicio.py` y tablas precalculadas (`reports/app/`, `reports/monitoreo/`). El asistente RAG del plan (extra, tarea S7-T5) no se implementó. En local, con los modelos generados:
 
 ```bash
-python app/app.py        # abre http://127.0.0.1:7860
+python scripts/entrenar_evaluacion.py                 # models/lgbm_final.joblib (el CI hace lo mismo)
+python scripts/entrenar_produccion.py --sin-mlflow    # models/prod/lgbm.joblib
+python scripts/entrenar_componentes.py                # opcional: lgbm_semillas, TCN, GRU y respaldo sin lags (ensamble en la app local)
+python app/app.py                                     # abre http://127.0.0.1:7860
 ```
 
-Publicación (la hace el PO; los repos se crean privados): iniciar sesión con `hf auth login` y ejecutar `python scripts/publicar_hf.py modelos` (sube los modelos con su model card) y `python scripts/publicar_hf.py space` (arma y sube el Space). Ambos aceptan `--dry-run`. Si el model repo es privado, hay que definir el secreto `HF_TOKEN` en los ajustes del Space para que descargue los modelos. Repos: `JoanRiveros/bike-sharing-demand` (Space) y `JoanRiveros/bike-sharing-demand-modelos` (modelos).
+Chronos-2 (ensamble) se descarga de Hugging Face la primera vez (~456 MB). El guion de 5 minutos con plan B está en [`docs/guion_demo_parte2.md`](docs/guion_demo_parte2.md).
+
+**Despliegue:** el Space de Hugging Face no se pudo crear (exigía plan PRO) y el profesor autorizó otro hosting; la app se despliega en **Render**, ver [`docs/despliegue_render.md`](docs/despliegue_render.md) (URL pública: pendiente). Los modelos se publican en un model repo de Hugging Face con `python scripts/publicar_hf.py modelos` (acepta `--dry-run`; requiere `hf auth login`); el repo es `JoanRiveros/bike-sharing-demand-modelos`.
+
+## Pruebas
+
+```bash
+pytest -m "not slow"     # pruebas rápidas
+pytest                   # incluye la lenta que reproduce el 0.3505 de la Parte I (necesita los modelos generados)
+```
+
+GitHub Actions (`.github/workflows/pruebas.yml`) regenera los modelos y corre `pytest` en cada push o PR a `main`.
+
+## Notebooks de la Parte II
+
+| Notebook | Qué hace | Ficha |
+| :--- | :--- | :---: |
+| `10_tracking_y_mejoras.ipynb` | MLflow, LightGBM de 5 semillas, XGBoost y Optuna | 25, 26 |
+| `11_deep_learning.ipynb` | GRU, TCN y ensambles sobre los OOF | 27, 28, 30 |
+| `12_chronos.ipynb` | Chronos-2 sin reentrenar | 29 |
+| `13_embeddings.ipynb` | Embeddings de entidad y del día, clustering | 31 |
+| `14_dias_analogos.ipynb` | Días análogos como respaldo | 32 |
+| `15_monitoreo.ipynb` | Monitoreo, alarmas y reentrenamiento mensual | 33 |
+| `16_evaluacion_final_parte2.ipynb` | Evaluación única en test del candidato congelado | 35 |
 
 ## Estructura
 
@@ -116,29 +157,48 @@ bike-sharing-ml/
 ├── config/            # CONFIG central (RANDOM_STATE = 42, rutas, validación, modelo final)
 ├── data/raw/          # hour.csv, day.csv originales (no se modifican)
 ├── data/processed/    # train/test generados (ignorado por git)
-├── notebooks/         # 01 a 09 (ver tabla de reproducción)
+├── notebooks/         # 01 a 09 (Parte I) y 10 a 16 (Parte II)
+├── app/               # app Gradio (app.py y pestanas/) y descarga de modelos
+├── tests/             # pytest (CI en .github/workflows/pruebas.yml)
 ├── src/
 │   ├── data_loader.py # load_data, temporal_split, separar_xy
 │   ├── features.py    # build_preprocessor, agregar_lags
 │   ├── evaluate.py    # rmsle, rmse, mae, r2, evaluar_pipeline, get_cv, validar_temporal
 │   ├── lineales.py    # preprocesador de los modelos lineales (Pardo)
 │   ├── clustering.py  # K-Means sobre las horas (Pardo)
-│   └── predict.py     # inferencia de punta a punta del modelo final
+│   ├── predict.py     # inferencia de punta a punta del modelo final
+│   ├── servicio.py    # fachada de inferencia (predictores, respaldo, semana encadenada)
+│   ├── tracking.py    # registro en MLflow
+│   ├── ensamble.py    # promedio en escala log
+│   ├── analogos.py    # días análogos (kNN coseno)
+│   ├── monitoreo.py   # métricas diarias, PSI y alarmas
+│   ├── clima.py       # plantillas y curva diurna del simulador
+│   └── dl/            # datos secuenciales, GRU, TCN, entrenamiento y embeddings
 ├── models/            # artefactos .joblib (ignorado por git)
 ├── informe/
-│   └── informe_tecnico.pdf  # informe técnico entregable
+│   ├── informe_tecnico.pdf  # informe técnico de la Parte I
+│   ├── informe_parte2.md    # informe de la Parte II (fuente)
+│   └── informe_parte2.pdf   # informe de la Parte II
 ├── scripts/
 │   └── exportar_informe.py  # genera el PDF y el Word del informe
 ├── docs/
 │   ├── project_plan_crisp_dm.md  # plan metodológico (CRISP-DM)
 │   ├── plan_sprints.md           # reparto de sprints y reglas del equipo
-│   ├── preguntas_defensa.md      # preparación de la defensa oral
+│   ├── preguntas_defensa.md      # preparación de la defensa oral (Parte I)
+│   ├── preguntas_defensa_parte2.md  # preguntas de la defensa de la Parte II
+│   ├── guion_demo_parte2.md      # guion de demo de 5 minutos
+│   ├── plan_sprints_parte2.md    # plan de los Sprints 5 a 8
+│   ├── despliegue_render.md      # guía de despliegue en Render
 │   └── sprints/                  # resúmenes de cada sprint y notas de investigación
 ├── reports/
 │   ├── decisiones.md      # fichas de decisión (todo lo probado fuera de los labs)
 │   ├── joan/              # texto fuente del informe (.md y .docx), figuras y predicciones del test
 │   ├── pardo/             # figuras del modelo lineal y del clustering
-│   └── jose/              # resultados de Random Forest y AutoML, y figuras
+│   ├── jose/              # resultados de Random Forest y AutoML, y figuras
+│   ├── oof/               # predicciones fuera de muestra por modelo (contrato OOF)
+│   ├── parte2/            # métricas JSON, embeddings y figuras/ de la Parte II
+│   ├── app/               # tablas precalculadas para la app
+│   └── monitoreo/         # salidas de la simulación diaria
 ├── requirements.txt
 └── README.md
 ```
@@ -168,6 +228,6 @@ from src.evaluate import rmsle, evaluar_pipeline, get_cv, validar_temporal
 4. Las pruebas de ruido en el clima usan niveles de referencia no calibrados con pronósticos reales.
 5. El crecimiento de la demanda en 2012 (+74 % en ene–jun frente a 2011) obliga a reentrenar con datos recientes; el modelo se entrenó solo con 2011 y la primera mitad de 2012.
 
-## Siguientes pasos (Parte II)
+## Siguientes pasos
 
-Modelos secuenciales (LSTM), lags dinámicos, *fallback* sin lags, interpolación de horas ausentes del pronóstico y monitoreo de la deriva de la demanda (PSI de la demanda y de sus lags). El plan detallado (deep learning, embeddings, MLOps, recuperación, demo integrada, monitoreo y política de actualización) está en la sección 13 de `reports/joan/informe_tecnico.md`. Las decisiones tomadas y el plan de los Sprints 5 a 8 están en [`docs/plan_sprints_parte2.md`](docs/plan_sprints_parte2.md).
+La Parte II está resumida arriba y detallada en el [informe](informe/informe_parte2.md); su sección 11 lista las limitaciones y el trabajo futuro (pronósticos de clima reales, un ensamble desplegable, banda asimétrica en el simulador, eventos y feriados, demanda por estación y el asistente RAG, que quedó como extra sin implementar). Las decisiones y el plan de los Sprints 5 a 8 están en [`docs/plan_sprints_parte2.md`](docs/plan_sprints_parte2.md). Para el plan que se trazó al cerrar la Parte I, ver la sección 13 de `reports/joan/informe_tecnico.md`.
