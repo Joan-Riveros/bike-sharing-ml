@@ -1,0 +1,28 @@
+{
+ "lgbm_semillas": {
+  "ruta": "models/lgbm_semillas.joblib",
+  "mb": 7.91,
+  "segundos": 2.8
+ },
+ "tcn": {
+  "ruta": "models/dl/tcn.pt",
+  "mb": 0.643,
+  "segundos": 343.5
+ },
+ "lgbm_sin_lags_evaluacion": {
+  "ruta": "models/lgbm_sin_lags.joblib",
+  "mb": 1.593,
+  "segundos": 0.7
+ },
+ "lgbm_sin_lags_produccion": {
+  "ruta": "models/prod/lgbm_sin_lags.joblib",
+  "mb": 1.595,
+  "segundos": 0.7
+ },
+ "gru": {
+  "ruta": "models/dl/gru_embeddings.pt",
+  "mb": 0.089,
+  "estado": "reutilizada",
+  "segundos": 0.0
+ }
+}

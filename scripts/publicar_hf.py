@@ -17,7 +17,13 @@ RAIZ = Path(__file__).resolve().parents[1]
 CUENTA = "JoanRiveros"
 MODEL_REPO = f"{CUENTA}/bike-sharing-demand-modelos"
 SPACE_REPO = f"{CUENTA}/bike-sharing-demand"
-MODELOS = {RAIZ / "models" / "lgbm_final.joblib": "lgbm_final.joblib", RAIZ / "models" / "prod" / "lgbm.joblib": "prod/lgbm.joblib"}
+MODELOS = {RAIZ / "models" / "lgbm_final.joblib": "lgbm_final.joblib", RAIZ / "models" / "prod" / "lgbm.joblib": "prod/lgbm.joblib",
+           # S6-T7b: componentes de evaluación del ensamble, GRU y respaldo sin lags (Chronos-2 no se sube: se descarga de amazon/chronos-2)
+           RAIZ / "models" / "lgbm_semillas.joblib": "lgbm_semillas.joblib",
+           RAIZ / "models" / "dl" / "tcn.pt": "dl/tcn.pt",
+           RAIZ / "models" / "dl" / "gru_embeddings.pt": "dl/gru_embeddings.pt",
+           RAIZ / "models" / "lgbm_sin_lags.joblib": "lgbm_sin_lags.joblib",
+           RAIZ / "models" / "prod" / "lgbm_sin_lags.joblib": "prod/lgbm_sin_lags.joblib"}
 CARPETAS_SPACE = ["app", "src", "config"]
 IGNORAR = shutil.ignore_patterns("__pycache__", "*.pyc", ".ipynb_checkpoints")
 
@@ -41,6 +47,13 @@ la demanda de hace 24, 168 y 336 horas. El objetivo se modela en escala `log1p`.
 | :--- | :--- | :--- |
 | `lgbm_final.joblib` | Evaluación | 2011-01-01 a 2012-06-30 |
 | `prod/lgbm.joblib` | Producción (simulador) | 2011-01-01 a 2012-12-31 |
+| `lgbm_semillas.joblib` | Evaluación (componente del ensamble) | 2011-01-01 a 2012-06-30 |
+| `dl/tcn.pt` | Evaluación (componente del ensamble, 3 semillas) | 2011-01-01 a 2012-06-30 |
+| `dl/gru_embeddings.pt` | Evaluación (GRU, 1 semilla) | 2011-01-01 a 2012-06-30 |
+| `lgbm_sin_lags.joblib`, `prod/lgbm_sin_lags.joblib` | Respaldo cuando faltan todos los lags (evaluación y producción) | hasta 2012-06-30 y 2012-12-31 |
+
+El ensamble (`src/predictores.py`) promedia en escala log `lgbm_semillas`, `tcn` y Chronos-2 (`amazon/chronos-2`, sin reentrenar; se
+descarga de su propio repo en Hugging Face).
 
 ## Datos y protocolo
 UCI *Bike Sharing Dataset* (`hour.csv`). Validación temporal expansiva (`TimeSeriesSplit`, 5 folds, brecha de 24 h) sobre
@@ -115,7 +128,7 @@ def armar_space(destino: Path) -> list:
 def publicar_modelos(dry_run: bool) -> None:
     faltan = [str(r) for r in MODELOS if not r.exists()]
     if faltan:
-        sys.exit(f"Faltan modelos locales: {faltan}. Genere el de evaluación con el notebook 07 y el de producción con scripts/entrenar_produccion.py.")
+        sys.exit(f"Faltan modelos locales: {faltan}. Genere el de evaluación con el notebook 07, el de producción con scripts/entrenar_produccion.py y el resto con scripts/entrenar_componentes.py.")
     print(f"Model repo: {MODEL_REPO} (privado si se crea)")
     for ruta, destino in MODELOS.items():
         print(f"  {destino}  <-  {ruta.relative_to(RAIZ)} ({ruta.stat().st_size / 1e6:.2f} MB)")
