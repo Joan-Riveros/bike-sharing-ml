@@ -154,10 +154,10 @@ modelos`). **Events** muestra cada despliegue y reinicio. **Metrics** muestra la
 
 ## Lista de verificación de la demo (plan §6) en la URL pública
 
-La URL tiene la forma `https://bike-sharing-demanda.onrender.com` (Render muestra la suya arriba del servicio). La app tiene seis
-pestañas; la séptima del plan (Asistente RAG) es un extra que no se construyó.
+La URL tiene la forma `https://bike-sharing-demanda.onrender.com` (Render muestra la suya arriba del servicio). La app tiene siete
+pestañas: seis con modelos y el «Asistente».
 
-- [ ] La URL abre, sin error, y se ven las seis pestañas. No aparece «La demo no pudo arrancar».
+- [ ] La URL abre, sin error, y se ven las siete pestañas. No aparece «La demo no pudo arrancar».
 - [ ] **1. Reproducir un día real:** elegir «Huracán Sandy (30-oct)». Aparece la curva del modelo contra lo real y el aviso de horas sin
       registro; el modelo falla ese día y se explica. Aparece el aviso «En el despliegue gratuito solo está LightGBM; el ensamble se
       evaluó en el informe (test 0.3103)» y las casillas GRU, TCN, Chronos-2 y Ensamble no se ofrecen.
@@ -169,6 +169,9 @@ pestañas; la séptima del plan (Asistente RAG) es un extra que no se construyó
       negativo.
 - [ ] **5. Monitoreo:** se ven las alarmas del test y el efecto del reentrenamiento mensual.
 - [ ] **6. Días parecidos:** el día de más demanda de 2012 y sus parecidos; diferencia de clima y de % de casuales.
+- [ ] **7. Asistente:** preguntar «¿Por qué el ensamble no está en producción?». Sin credenciales: modo «solo búsqueda» con la ficha 34
+      entre los fragmentos. Con credenciales: el indicador dice «con Claude Haiku 5.5 (Amazon Bedrock)» o «(API de Anthropic)» y la
+      respuesta cita [Ficha 34].
 - [ ] **Tiempos:** cada acción responde en pocos segundos con el servicio despierto. La memoria en *Metrics* no pasa de unos 350 MB.
 - [ ] **Dormido y despierto:** esperar a que se duerma (o reiniciarlo con *Manual Deploy > Restart service*) y comprobar que la primera
       visita vuelve a cargar todo sin errores.

@@ -3,7 +3,7 @@
 Predicción de la demanda horaria de bicicletas compartidas (Capital Bikeshare, Washington D.C.) con regresión supervisada sobre datos tabulares con estructura temporal. Metodología CRISP-DM. Equipo: Joan Marcelo Riveros Soria, Alejandro Miguel Pardo Romano y Jose Andres Manzaneda Manzaneda.
 
 - Plan metodológico: [`project_plan_crisp_dm.md`](docs/project_plan_crisp_dm.md) · Reparto de sprints: [`plan_sprints.md`](docs/plan_sprints.md) (Parte I) y [`plan_sprints_parte2.md`](docs/plan_sprints_parte2.md) (Parte II) · Registro de decisiones y pruebas: [`reports/decisiones.md`](reports/decisiones.md).
-- **Parte II:** informe [`informe/informe_parte2.pdf`](informe/informe_parte2.pdf) (fuente: [`informe_parte2.md`](informe/informe_parte2.md)) · preguntas de defensa [`docs/preguntas_defensa_parte2.md`](docs/preguntas_defensa_parte2.md) · guion de demo [`docs/guion_demo_parte2.md`](docs/guion_demo_parte2.md) · despliegue en Render [`docs/despliegue_render.md`](docs/despliegue_render.md) · **URL de la demo: pendiente.**
+- **Parte II:** informe [`informe/informe_parte2.pdf`](informe/informe_parte2.pdf) (fuente: [`informe_parte2.md`](informe/informe_parte2.md)) · preguntas de defensa [`docs/preguntas_defensa_parte2.md`](docs/preguntas_defensa_parte2.md) · guion de demo [`docs/guion_demo_parte2.md`](docs/guion_demo_parte2.md) · despliegue en Render [`docs/despliegue_render.md`](docs/despliegue_render.md) · **URL de la demo:** <https://bike-sharing-demanda.onrender.com/>
 
 ## Resultado en una página
 
@@ -19,7 +19,7 @@ Lo que hay que saber antes de usarlo: tiende a **subestimar** la demanda (−6.9
 
 ## Resultado de la Parte II (deep learning, MLOps, recuperación y demo)
 
-Se probaron GRU y TCN (PyTorch), Chronos-2 sin reentrenar, ensambles, embeddings, días análogos, monitoreo con política de actualización y una app de seis pestañas. Todo bajo el mismo protocolo de validación temporal y registrado en MLflow; cada ficha (25 a 35) cita su `run_id`.
+Se probaron GRU y TCN (PyTorch), Chronos-2 sin reentrenar, ensambles, embeddings, días análogos, monitoreo con política de actualización y una app con seis pestañas con modelos y un asistente. Todo bajo el mismo protocolo de validación temporal y registrado en MLflow; cada ficha (25 a 35) cita su `run_id`.
 
 | Evaluación (RMSLE) | Validación | Test (jul–dic 2012, una sola vez) |
 | :--- | :---: | :---: |
@@ -116,7 +116,7 @@ Todo modelo evaluado guarda `reports/oof/<modelo>.csv` (versionado en Git) con `
 
 ## Demo (Gradio)
 
-La app (`app/app.py`) tiene **seis pestañas con modelos**: «Reproducir un día real», «Próxima semana», «Simulador: después del dataset» (modelo de producción), «¿Y si el clima cambia?», «Monitoreo» y «Días parecidos». Solo usa `src/servicio.py` y tablas precalculadas (`reports/app/`, `reports/monitoreo/`). Una séptima pestaña, «Asistente» (extra, S7-T5), responde preguntas sobre la documentación con búsqueda BM25 local (`src/rag/`) y, si el servicio tiene la variable `ANTHROPIC_API_KEY`, con redacción de Claude Haiku 5.5; sin clave funciona en modo «solo búsqueda». En local, con los modelos generados:
+La app (`app/app.py`) tiene **seis pestañas con modelos**: «Reproducir un día real», «Próxima semana», «Simulador: después del dataset» (modelo de producción), «¿Y si el clima cambia?», «Monitoreo» y «Días parecidos». Solo usa `src/servicio.py` y tablas precalculadas (`reports/app/`, `reports/monitoreo/`). Una séptima pestaña, «Asistente» (extra, S7-T5), responde preguntas sobre la documentación con búsqueda BM25 local (`src/rag/`) y, si el servicio tiene credenciales (`ANTHROPIC_API_KEY`, o credenciales de AWS para Amazon Bedrock), con redacción de Claude Haiku 5.5; sin clave funciona en modo «solo búsqueda». En local, con los modelos generados:
 
 ```bash
 python scripts/entrenar_evaluacion.py                 # models/lgbm_final.joblib (el CI hace lo mismo)

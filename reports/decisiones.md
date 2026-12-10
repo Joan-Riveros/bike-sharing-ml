@@ -786,3 +786,73 @@ Registro:        scripts/registrar_S8_T2.py (experimento parte2-test-final, una 
 Reproducir:      python scripts/predecir_test_S8_T2.py (se niega a repetir si el CSV ya existe) y ejecutar notebooks/16_evaluacion_final_parte2.ipynb.
 ```
 Revisión del PO: cifras recalculadas de forma independiente desde reports/parte2/S8-T2_predicciones_test.csv (lgbm 0.3505, lgbm_semillas 0.3468, C 0.3103; C recompuesto a partir de sus componentes coincide). Que la TCN sola dé 0.3036 en test no cambia nada: el candidato se congeló con validación (ficha 34), donde la TCN sola era 0.4031; elegirla ahora sería seleccionar con el test.
+
+# Nota S8-T3 + S8-T4 (despliegue en Render): decisiones tomadas por el agente
+
+No es una ficha de `reports/decisiones.md`; el PO decide si alguna pasa a ficha.
+
+1. **Hosting.** Render (Web Service, plan free, desde `main`), por autorización del profesor. Sin cambios en modelos ni métricas.
+2. **Producción.** Se queda con LightGBM (`prod/lgbm.joblib`), con respaldo `prod/lgbm_sin_lags.joblib`. `scripts/publicar_hf.py` ya lista
+   ambos archivos (verificado con `--dry-run`); no se publicó nada. Subirlos es un paso del usuario (ver `docs/despliegue_render.md`). No se
+   reentrenó `lgbm_semillas` para producción.
+3. **Sin torch.** `requirements-render.txt` no trae torch, chronos ni xgboost (la app no usa xgboost al inferir). La app ya oculta
+   GRU, TCN, Chronos-2 y el ensamble si faltan; ahora lo avisa en «Reproducir un día real» y «Próxima semana» con el texto acordado.
+   `app/modelos_hf.py` tampoco descarga `dl/*.pt` cuando torch no está instalado.
+4. **Arranque.** `app/app.py` usa `0.0.0.0:$PORT` solo si existe `PORT`; sin la variable el arranque local no cambia. Si la descarga de
+   modelos falla (sin `HF_TOKEN`, token rechazado, sin red, carpeta no escribible) la app muestra una página de error con el motivo y lo
+   escribe en el log, en vez de caerse con un traceback. El servicio queda «sano» ante Render aunque la demo esté caída: se decidió así
+   para que el motivo se vea en la URL; el PO puede preferir que el proceso termine con error (cambiar `construir_demo`).
+5. **Banda asimétrica del simulador.** Percentiles 10 y 90 del error firmado del total diario (`real/predicho - 1`), por día de horizonte,
+   de validación (fechas <= 2012-06-30). Se regeneró `reports/app/error_horizonte_todos.csv` con `python scripts/error_horizonte.py --todos`;
+   solo se agregaron dos columnas (`err_firmado_p10`, `err_firmado_p90`), las demás cifras no cambiaron. `error_horizonte.csv` (usado por
+   «Próxima semana») no se tocó. La banda se aplica por hora como `prediccion * (1 + p)`, con p10 acotado a <= 0 y p90 a >= 0.
+6. **Seis pestañas, no siete.** El plan habla de siete; la séptima (Asistente RAG, S7-T5) es un extra y no existe. La lista de verificación
+   de la guía cubre las seis.
+7. **Memoria.** Medida en Windows (conjunto de trabajo): unos 270 MB con producción y evaluación cargadas. En Linux puede variar unas
+   decenas de MB; `render.yaml` fija `MALLOC_ARENA_MAX=2` para contenerla.
+8. **Disco efímero.** Los modelos (unos 15 MB) se bajan en cada arranque en frío; no se usa disco persistente (no existe en el plan free).
+
+# Nota S7-T5: asistente RAG
+
+Decisiones de diseño para revisar (no se tocaron `decisiones.md` ni el plan):
+
+1. **Recuperación BM25 propia, sin embeddings.** `src/rag/buscar.py` (numpy, scipy y scikit-learn; `CountVectorizer` con normalización propia:
+   minúsculas, sin tildes, stopwords básicas, recorte de plurales). El título se indexa 3 veces para que pese más. Índice de 166 fragmentos,
+   +1.5 MB de RAM. `sentence-transformers` (mencionado como comentario en `requirements.txt`) no se usa ni se instala en Render.
+2. **Corpus versionado** en `reports/app/rag_corpus.jsonl` (166 fragmentos: 90 decisiones, 24 informe, 17 README, 35 preguntas). Hay que
+   regenerarlo con `python scripts/construir_corpus_rag.py` cada vez que cambien las fichas, el informe, el README o la guía de defensa.
+   Una prueba comprueba que contiene las fichas 1 a 35. Las fichas de más de 1 500 caracteres se parten por campo; las líneas de los
+   campos muy largos se reparten en bloques de hasta ese tamaño. Se incluyeron además las secciones «Convenciones» y la nota S7-T4 de `decisiones.md`.
+3. **Evaluación**: 28 de las 35 preguntas de defensa citan fichas (las demás citan el plan o nada). Se busca **sin** el documento de
+   preguntas (si no, cada pregunta recupera su propia respuesta). Acierto@5 = 0.821 y @1 = 0.286; no se ajustó nada (umbral 70 %).
+   El @1 es bajo porque muchas preguntas se contestan con dos fichas vecinas (34 y 35) o con una sección del informe que repite el contenido;
+   eso no se contó como acierto. Las 5 preguntas sin acierto@5 (9, 18, 24, 32 y 33) son de redacción muy distinta a la ficha. Falta medir la
+   **calidad de la redacción de Claude** (requiere la API y clave).
+4. **Modo con Claude**: `claude-haiku-5-5`, `output_config={"effort": "low"}`, sistema estable con `cache_control` (el sistema es corto y quizá
+   no alcance el mínimo cacheable del modelo: el caché solo ayuda si lo supera, no hace daño si no), sin temperature, top_p, top_k, thinking
+   ni prefill. Texto de los bloques `type == "text"`. `refusal` cae a solo búsqueda; `max_tokens` devuelve el texto cortado con aviso.
+5. **Protección de costo** en memoria (se reinicia con el servicio; con varios workers cada uno tendría su contador): 500 caracteres,
+   20 por sesión de Gradio y 10 por minuto globales. Solo cuentan las llamadas a Claude; la búsqueda no tiene límite. El límite que no
+   depende del código es el de gasto mensual en la Consola de Claude (paso obligatorio en `docs/despliegue_render.md`).
+6. **RAM**: importar `anthropic` suma unos 80 MB de RSS la primera vez que alguien pregunta con clave puesta (import perezoso). La app local
+   ronda 280 MB en Windows; en Render (512 MB) conviene vigilar *Metrics* la primera vez que se use el modo con Claude.
+7. **Documentos actualizados**: informe §5, estado de la pestaña, limitaciones, README y la pregunta 32 de la guía de defensa (ya no dice
+   que el asistente no se implementó). El PDF del informe (`informe/informe_parte2.pdf`, si existe) no se regeneró.
+8. **Pendiente del PO**: confirmar que la pestaña extra no contradice la cifra «seis pestañas» citada en otros textos (guion de demo).
+
+## S7-T5b: Amazon Bedrock como proveedor del asistente
+
+1. **Cliente**: `anthropic.AnthropicBedrockMantle(aws_region=..., aws_access_key=..., aws_secret_key=...)` (SDK 2.19.0, `anthropic/lib/bedrock/_mantle.py`),
+   endpoint `https://bedrock-mantle.<región>.api.aws/anthropic`, firma SigV4 con `service_name="bedrock-mantle"`. Misma llamada `messages.create`
+   y mismas excepciones (`anthropic.AuthenticationError`, `PermissionDeniedError`, `RateLimitError`, `APIStatusError`, `APIConnectionError`).
+   También acepta una clave de API de Bedrock: `AWS_BEARER_TOKEN_BEDROCK` (constructor `api_key=`); si coexisten claves IAM y bearer, el asistente firma con las claves IAM.
+2. **Proveedor**: `ASISTENTE_PROVEEDOR` (anthropic | bedrock | ninguno) > `ANTHROPIC_API_KEY` > credenciales AWS > solo búsqueda. Modelo: `BEDROCK_MODELO`
+   (por defecto `anthropic.claude-haiku-5-5`; alternativas `us.` y `global.` si pide perfil de inferencia). Región: `AWS_REGION` (por defecto `us-east-1`).
+3. **Dependencia nueva**: `anthropic[bedrock]==2.19.0` (extra que trae `boto3>=1.28.57,<2` y `botocore>=1.31.57,<2`). No estaban instalados en el `.venv` (no se instalaron):
+   las pruebas usan cliente simulado. El cliente se construye sin boto; boto3/botocore se importan en la primera petición firmada (primera pregunta). Con bearer token no hacen falta.
+4. **Sin verificar (requiere AWS real)**: (a) la acción IAM que exige el servicio `bedrock-mantle` (la política de `docs/despliegue_render.md` incluye `bedrock-mantle:CreateInference`
+   además de `bedrock:InvokeModel*`; si da AccessDenied, CloudTrail dice la acción exacta); (b) si Bedrock acepta `output_config` y `cache_control` en el system: si respondiera 400,
+   el asistente no se rompe (cae a solo búsqueda con el código del error); habría que quitarlos para Bedrock; (c) el id de modelo con o sin perfil de inferencia; (d) la RAM de boto3/botocore en Render.
+5. Mensaje cuando fallan las credenciales o el permiso: «las credenciales de AWS no son válidas o no tienen permiso bedrock:InvokeModel».
+
+Revisión del PO (S7-T5, S8-T3/T4): se aceptan las notas. Producción en Render con LightGBM y respaldo lgbm_sin_lags (ficha 34); la app queda arriba mostrando el motivo si falla la descarga de modelos. El asistente usa Amazon Bedrock con créditos de AWS (la API directa de Anthropic exige créditos prepagados aparte de la suscripción Pro); sin credenciales funciona en modo solo búsqueda. URL: https://bike-sharing-demanda.onrender.com/
