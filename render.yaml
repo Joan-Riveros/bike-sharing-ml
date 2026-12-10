@@ -1,0 +1,19 @@
+# Blueprint de Render para la demo (app Gradio). Guia paso a paso: docs/despliegue_render.md
+services:
+  - type: web
+    name: bike-sharing-demanda
+    runtime: python
+    plan: free
+    branch: main
+    buildCommand: pip install --upgrade pip && pip install -r requirements-render.txt
+    startCommand: python app/app.py          # escucha en 0.0.0.0 y en el puerto de la variable PORT que define Render
+    healthCheckPath: /
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.11                       # igual al del proyecto (requirements.txt)
+      - key: HF_TOKEN                        # token de LECTURA de Hugging Face; se escribe en el panel de Render, nunca aqui
+        sync: false
+      - key: GRADIO_ANALYTICS_ENABLED
+        value: "False"
+      - key: MALLOC_ARENA_MAX                # menos memoria residente en Linux (el plan free tiene 512 MB)
+        value: "2"

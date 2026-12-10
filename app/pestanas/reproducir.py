@@ -24,7 +24,8 @@ def extras_disponibles() -> list:
 def texto_no_disponibles() -> str:
     """Una línea por modelo extra que no se puede ofrecer, con el motivo; cadena vacía si están todos."""
     motivos = servicio.motivos_no_disponibles("evaluacion")
-    return "\n".join(f"- **{e}** no disponible: {motivos[n]}" for e, n in EXTRAS.items() if n in motivos)
+    lista = "\n".join(f"- **{e}** no disponible: {motivos[n]}" for e, n in EXTRAS.items() if n in motivos)
+    return f"{comun.aviso_despliegue_ligero()}\n\n{lista}" if lista else ""
 
 
 def reproducir_dia(fecha, extras=()) -> dict:
