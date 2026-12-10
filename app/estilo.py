@@ -49,6 +49,8 @@ CSS = """
 .tarjeta-cifra .valor { display: block; font-size: 1.5rem; font-weight: 700; line-height: 1.2; color: var(--titulo-app); }
 .tarjeta-cifra .etiqueta { display: block; margin-top: 2px; font-size: 0.78rem; color: var(--body-text-color-subdued); }
 .tarjeta-cifra.acento { border-left-color: #3b9a40; }
+.tarjeta-cifra .tarjeta-valor strong { display: block; font-size: 1.5rem; font-weight: 700; line-height: 1.2; color: var(--titulo-app); }
+.tarjeta-cifra .tarjeta-etiqueta small { display: block; margin-top: 2px; font-size: 0.78rem; color: var(--body-text-color-subdued); }
 .tarjeta-cifra.acento .valor { color: var(--verde-app); }
 
 /* Aviso discreto: texto pequeño gris, fondo suave, borde izquierdo de color */
