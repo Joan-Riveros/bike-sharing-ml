@@ -318,7 +318,7 @@ Actualizar esta tabla al tomar y al terminar cada tarea (estado: pendiente, en c
 | S5-T4 | hecho | agente | `parte2/S5-T4-pruebas` | 79 pruebas (1 lenta que reproduce 0.3505), `scripts/entrenar_evaluacion.py` y CI en `.github/workflows/pruebas.yml` |
 | S5-T5 | hecho | agente | `parte2/S5-T5-mejoras` | Fichas 25 y 26. Los 4 candidatos cumplen la regla; propuesta de LightGBM v2: `lgbm_semillas` (0.3684, ningún fold peor). Decide S8-T1 |
 | S5-T6 | hecho | agente | `parte2/S5-T6-servicio` | `src/servicio.py` (predictor `lgbm`); producción `models/prod/lgbm.joblib`, run_id `86030eea91d84cc68e1466e39661077f` |
-| S5-T7 | en curso | agente | `parte2/S5-T7-app` | App y script listos; model repo publicado. **Bloqueado:** Hugging Face exige PRO para Spaces Gradio (402). Decisión pendiente del PO (§8) |
+| S5-T7 | hecho | agente | `parte2/S5-T7-app` | Esqueleto de la app y model repo publicado. El Space no se crea (Hugging Face exige PRO); el profesor autorizó otro hosting: despliegue en Render en S8-T4 |
 | S5-T8 | hecho | agente | `parte2/S5-T8-datos-recientes` | Factible, pero demanda 2026 = 3.4 veces la de 2012 (RMSLE ~1.0). Decisión del PO: no entra como predicción; se cita como evidencia de deriva |
 | S6-T1 | hecho | agente | `parte2/S6-T1-datos-dl` | `src/dl/datos.py` y 8 pruebas; baseline de sanidad 0.598 |
 | S6-T2 | hecho | agente | `parte2/S6-T2-gru` | Ficha 27. GRU no supera a LightGBM (con yr 0.4190; sin yr 0.4563). Referencia para S6-T5/T6: `gru_con_yr`. El historial aporta en los 5 folds |
@@ -326,11 +326,11 @@ Actualizar esta tabla al tomar y al terminar cada tarea (estado: pendiente, en c
 | S6-T4 | hecho | agente | `parte2/S6-T4-chronos` | Ficha 29. Chronos-2 0.4568 (peor en 5 folds); ensamble diagnóstico con lgbm 0.3573: candidato a S6-T5 |
 | S6-T5 | hecho | agente | `parte2/S6-T5-ensamble` | Ficha 30. Candidato C = lgbm_semillas + chronos2 + tcn (pesos iguales, log): 0.3482, 1 fold peor. Pesos anidados sin ventaja |
 | S6-T6 | hecho | agente | `parte2/S6-T6-embeddings` | Ficha 31. Proxy de análogos: calendario 0.3277, autoencoder 0.3402 (empate), GRU peor. S7-T1 usa autoencoder y compara con calendario |
-| S6-T7 | en curso | agente | `parte2/S6-T7-proxima-semana` | Error por horizonte (validación) y pestaña «Próxima semana» hechos; registro de predictores en servicio. Faltan curvas de GRU/TCN/ensamble en «Reproducir» |
+| S6-T7 | hecho | agente | `parte2/S6-T7-proxima-semana`, `parte2/S6-T7b-integracion` | Error por horizonte (validación), pestaña «Próxima semana», predictores lgbm_semillas/tcn/gru/chronos2/ensamble en servicio, respaldo lgbm_sin_lags y superposición en «Reproducir». El ensamble no sirve para 2013 (Chronos-2 lee contexto del dataset) |
 | S7-T1 | hecho | agente | `parte2/S7-T1-analogos` | Ficha 32. Análogos (calendario 0.5065) no superan a LightGBM sin lags (0.4562): respaldo = LightGBM sin lags; análogos como explicación (`reports/app/analogos.csv`) |
-| S7-T2 | en curso | agente | `parte2/S7-T2-explorador` | Modo «parecidos en demanda» hecho (`reports/app/dias.csv`, pestaña). Falta el modo «condiciones» (depende de S7-T1) |
+| S7-T2 | hecho | agente | `parte2/S7-T2-explorador`, `parte2/S7-T2b-condiciones` | Modos «demanda» y «condiciones» (análogos de la ficha 32) |
 | S7-T3 | hecho | agente | `parte2/S7-T3-monitoreo` | Ficha 33. Alarma de error RMSLE > 0.475 durante 3 días; PSI solo informativo (> 0.60). Reentrenar cada mes: −1.0 %. Sandy no dispara la alarma |
-| S7-T4 | pendiente | | | |
+| S7-T4 | hecho | agente | `parte2/S7-T4-simulador` | Simulador con `src/clima.py`, feriados 2013, banda por horizonte desde cualquier día (`error_horizonte_todos.csv`). Pendiente S8: banda asimétrica (sesgo −11 %) |
 | S7-T5 | pendiente | | | Extra |
 | S8-T1 | pendiente | | | |
 | S8-T2 | pendiente | | | |
