@@ -50,6 +50,8 @@ python -c "import numpy, pandas, sklearn, matplotlib, seaborn, lightgbm, shap, u
 
 Los notebooks y scripts se ejecutan **desde la raíz del repositorio o desde `notebooks/`** (detectan la raíz buscando `config/config.py`). En Linux o macOS la activación es `source .venv/bin/activate`.
 
+La instalación completa tarda unos 10 minutos en una conexión normal (verificada en S8-T5, `reports/fichas_pendientes/nota_S8-T5.md`); `pytest -m "not slow"` tarda menos de 1 minuto. Si ejecuta notebooks con `python -m nbconvert --execute` o `jupyter`, active antes el entorno (`.venv\Scripts\activate`): sin activarlo, un `jupyter` global del PATH puede usar otro kernel de Python.
+
 ## Cómo reproducir el proyecto
 
 | Orden | Notebook | Qué hace | Tiempo aprox. |
@@ -135,6 +137,8 @@ Chronos-2 (ensamble) se descarga de Hugging Face la primera vez (~456 MB). El gu
 pytest -m "not slow"     # pruebas rápidas
 pytest                   # incluye la lenta que reproduce el 0.3505 de la Parte I (necesita los modelos generados)
 ```
+
+Para comprobar las cifras de la Parte II sin reentrenar redes: `reports/parte2/S8-T2_predicciones_test.csv` (versionado) permite recalcular el RMSLE de test (ensamble 0.3103, `lgbm_semillas` 0.3468, `lgbm` 0.3505) y el notebook `notebooks/16_evaluacion_final_parte2.ipynb` regenera las figuras `16_*.png` en menos de 1 minuto. El MLflow (`mlflow.db`, `mlruns/`) no está en el repositorio.
 
 GitHub Actions (`.github/workflows/pruebas.yml`) regenera los modelos y corre `pytest` en cada push o PR a `main`.
 
