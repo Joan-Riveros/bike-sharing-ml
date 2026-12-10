@@ -13,6 +13,8 @@ services:
         value: 3.13.11                       # igual al del proyecto (requirements.txt)
       - key: HF_TOKEN                        # token de LECTURA de Hugging Face; se escribe en el panel de Render, nunca aqui
         sync: false
+      - key: ANTHROPIC_API_KEY               # clave de la Consola de Claude para el asistente; opcional: sin ella el asistente solo busca. Nunca aqui
+        sync: false
       - key: GRADIO_ANALYTICS_ENABLED
         value: "False"
       - key: MALLOC_ARENA_MAX                # menos memoria residente en Linux (el plan free tiene 512 MB)
