@@ -3,7 +3,7 @@
 Predicción de la demanda horaria de bicicletas compartidas (Capital Bikeshare, Washington D.C.) con regresión supervisada sobre datos tabulares con estructura temporal. Metodología CRISP-DM. Equipo: Joan Marcelo Riveros Soria, Alejandro Miguel Pardo Romano y Jose Andres Manzaneda Manzaneda.
 
 - Plan metodológico: [`project_plan_crisp_dm.md`](docs/project_plan_crisp_dm.md) · Reparto de sprints: [`plan_sprints.md`](docs/plan_sprints.md) (Parte I) y [`plan_sprints_parte2.md`](docs/plan_sprints_parte2.md) (Parte II) · Registro de decisiones y pruebas: [`reports/decisiones.md`](reports/decisiones.md).
-- **Parte II:** informe [`informe/informe_parte2.pdf`](informe/informe_parte2.pdf) (fuente: [`informe_parte2.md`](informe/informe_parte2.md)) · preguntas de defensa [`docs/preguntas_defensa_parte2.md`](docs/preguntas_defensa_parte2.md) · guion de demo [`docs/guion_demo_parte2.md`](docs/guion_demo_parte2.md) · despliegue en Render [`docs/despliegue_render.md`](docs/despliegue_render.md) · **URL de la demo:** <https://bike-sharing-demanda.onrender.com/>
+- **Parte II:** informe [`informe/informe_parte2.pdf`](informe/informe_parte2.pdf) (fuente: [`informe_parte2.md`](informe/informe_parte2.md)) · despliegue en Render [`docs/despliegue_render.md`](docs/despliegue_render.md) · **URL de la demo:** <https://bike-sharing-demanda.onrender.com/>
 
 ## Resultado en una página
 
@@ -127,7 +127,7 @@ python scripts/entrenar_componentes.py                # opcional: lgbm_semillas,
 python app/app.py                                     # abre http://127.0.0.1:7860
 ```
 
-Chronos-2 (ensamble) se descarga de Hugging Face la primera vez (~456 MB). El guion de 5 minutos con plan B está en [`docs/guion_demo_parte2.md`](docs/guion_demo_parte2.md).
+Chronos-2 (ensamble) se descarga de Hugging Face la primera vez (~456 MB).
 
 **Despliegue:** el Space de Hugging Face no se pudo crear (exigía plan PRO) y el profesor autorizó otro hosting; la app se despliega en **Render**, ver [`docs/despliegue_render.md`](docs/despliegue_render.md) (URL pública: pendiente). Los modelos se publican en un model repo de Hugging Face con `python scripts/publicar_hf.py modelos` (acepta `--dry-run`; requiere `hf auth login`); el repo es `JoanRiveros/bike-sharing-demand-modelos`.
 
@@ -188,9 +188,6 @@ bike-sharing-ml/
 ├── docs/
 │   ├── project_plan_crisp_dm.md  # plan metodológico (CRISP-DM)
 │   ├── plan_sprints.md           # reparto de sprints y reglas del equipo
-│   ├── preguntas_defensa.md      # preparación de la defensa oral (Parte I)
-│   ├── preguntas_defensa_parte2.md  # preguntas de la defensa de la Parte II
-│   ├── guion_demo_parte2.md      # guion de demo de 5 minutos
 │   ├── plan_sprints_parte2.md    # plan de los Sprints 5 a 8
 │   ├── despliegue_render.md      # guía de despliegue en Render
 │   └── sprints/                  # resúmenes de cada sprint y notas de investigación

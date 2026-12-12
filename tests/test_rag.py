@@ -38,7 +38,8 @@ def test_corpus_tiene_fichas_1_a_35_y_las_cuatro_fuentes():
     frs = corpus.cargar_corpus()
     fichas = {int(f["id"].split("-")[1]) for f in frs if f["id"].startswith("ficha-")}
     assert fichas == set(range(1, 36))
-    assert {f["fuente"] for f in frs} == set(corpus.FUENTES.values())
+    esperadas = {v for v in corpus.FUENTES.values() if (corpus.RAIZ / v).exists()}
+    assert {f["fuente"] for f in frs} == esperadas
     assert all(f["titulo"] and f["texto"] and f["id"] for f in frs) and len({f["id"] for f in frs}) == len(frs)
     assert max(len(f["texto"]) for f in frs) <= 3000
 

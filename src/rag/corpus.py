@@ -1,7 +1,7 @@
 """Corpus del asistente: trocea la documentación del proyecto en fragmentos con id, fuente, título y texto.
 
 Fuentes: ``reports/decisiones.md`` (una ficha por fragmento; las largas se parten por campo), ``informe/informe_parte2.md``
-(por sección ``##``/``###``), ``README.md`` (por sección) y ``docs/preguntas_defensa_parte2.md`` (por pregunta).
+(por sección ``##``/``###``), ``README.md`` (por sección) y, si existe en local, ``docs/preguntas_defensa_parte2.md`` (por pregunta; no se versiona).
 El resultado se versiona en ``reports/app/rag_corpus.jsonl`` (``scripts/construir_corpus_rag.py``); la app solo lo lee.
 """
 import json
@@ -139,6 +139,8 @@ def fragmentos_readme(ruta: Path = None) -> list:
 def fragmentos_preguntas(ruta: Path = None) -> list:
     ruta = ruta or RAIZ / FUENTES["preguntas"]
     salida = []
+    if not Path(ruta).exists():  # documento interno de la defensa: opcional, no se versiona
+        return salida
     for titulo, cuerpo in _secciones(_leer(ruta), (3,)):
         m = re.match(r"(\d+)\.\s*(.*)", titulo)
         if m:

@@ -33,6 +33,8 @@ def preguntas() -> list:
 
 
 def evaluar(k: int = 5) -> dict:
+    if not (corpus.RAIZ / corpus.FUENTES["preguntas"]).exists():
+        raise SystemExit("Falta docs/preguntas_defensa_parte2.md (documento interno, no versionado): no hay preguntas para evaluar.")
     idx = buscar.cargar_indice()
     filas, acierto1, acierto_k = [], 0, 0
     for p in preguntas():

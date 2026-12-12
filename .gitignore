@@ -35,3 +35,9 @@ labos/
 
 # Copias de trabajo de agentes (Claude Code)
 .claude/
+
+# Guías internas de la presentación (solo locales)
+presentacion/guia_*
+docs/guion_demo_parte2.md
+docs/preguntas_defensa_parte2.md
+docs/preguntas_defensa.md

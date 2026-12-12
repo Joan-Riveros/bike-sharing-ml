@@ -71,7 +71,7 @@ def construir(demo=None) -> None:
     pregunta = gr.Textbox(label=f"Pregunta (máximo {asistente.MAX_PREGUNTA} caracteres; Enter envía)", max_length=asistente.MAX_PREGUNTA, lines=1, max_lines=4,
                           placeholder="Por ejemplo: ¿Por qué el ensamble no está en producción?")
     boton = gr.Button("Preguntar", variant="primary")
-    gr.Markdown("**Preguntas de ejemplo** (de la guía de defensa; un clic la rellena y la envía)")
+    gr.Markdown("**Preguntas de ejemplo** (un clic la rellena y la envía)")
     botones = [gr.Button(e, size="sm", elem_classes=["boton-ejemplo"]) for e in EJEMPLOS]
     modo = gr.Markdown()
     respuesta = gr.Markdown(label="Respuesta")
